@@ -3,6 +3,7 @@ import '../../../core/network/paged_rows.dart';
 import '../../doctor/data/doctor_models.dart';
 import '../../doctor/data/doctor_repository.dart';
 import '../../patient/data/json_read.dart';
+import '../../patient/data/record_models.dart';
 import 'nursing_models.dart';
 
 /// Ward work for the signed-in nurse. Every list is already narrowed by the
@@ -25,6 +26,10 @@ abstract interface class NursingRepository {
     required int nurseId,
     required DateTime day,
   });
+
+  /// The OPD queue of [day] the server lets this nurse see (their
+  /// department's queue), for triage vitals before the doctor (MF-012).
+  Future<List<QueueToken>> queue({required DateTime day});
 
   /// Admissions the server lets this nurse see (still in the ward or not).
   Future<List<Admission>> admissions({int? patientId});
@@ -146,6 +151,10 @@ class ApiNursingRepository implements NursingRepository {
     ))
       Admission.fromJson(row),
   ];
+
+  @override
+  Future<List<QueueToken>> queue({required DateTime day}) =>
+      _clinical.queue(date: day);
 
   @override
   Future<PatientSummary> patient(int id) => _clinical.patient(id);

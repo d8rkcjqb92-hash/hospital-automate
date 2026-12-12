@@ -8,6 +8,7 @@ import 'package:hms_mobile/core/security/session_controller.dart';
 import 'package:hms_mobile/features/doctor/data/doctor_models.dart';
 import 'package:hms_mobile/features/ipd/data/ipd_models.dart';
 import 'package:hms_mobile/features/nursing/data/nursing_models.dart';
+import 'package:hms_mobile/features/patient/data/record_models.dart';
 
 import '../../support/test_app.dart';
 
@@ -246,6 +247,61 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Test Ward Patient'), findsOneWidget);
       expect(find.text('Test Bedless Patient'), findsNothing);
+    });
+
+    testWidgets('today\'s OPD patients waiting for the doctor are listed '
+        'for triage and open on their visit vitals (MF-012)', (tester) async {
+      final now = DateTime.now();
+      final repo = FakeNursingRepository(
+        patients: const [
+          PatientSummary(id: 21, name: 'Test OPD Patient', uhid: 'UH-0021'),
+        ],
+        visitRows: [
+          Visit(
+            id: 31,
+            status: Visit.waiting,
+            patientId: 21,
+            patientName: 'Test OPD Patient',
+            visitDate: now,
+          ),
+        ],
+        queueRows: [
+          QueueToken(
+            id: 7,
+            tokenNumber: 3,
+            status: 'Waiting',
+            tokenDate: DateTime(now.year, now.month, now.day),
+            patientId: 21,
+            patientName: 'Test OPD Patient',
+            doctorName: 'Dr Test',
+          ),
+          QueueToken(
+            id: 8,
+            tokenNumber: 1,
+            status: 'In Consultation',
+            tokenDate: DateTime(now.year, now.month, now.day),
+            patientId: 22,
+            patientName: 'Test Patient With Doctor',
+          ),
+        ],
+      );
+      await pumpNurse(tester, '/nurses', repository: repo);
+
+      expect(find.text('OPD triage'), findsOneWidget);
+      expect(find.text('Test OPD Patient'), findsOneWidget);
+      expect(find.textContaining('Token 3'), findsOneWidget);
+      expect(find.text('Test Patient With Doctor'), findsNothing);
+
+      await tapVisible(tester, find.text('Test OPD Patient'));
+      await enter(
+        tester,
+        find.byKey(const ValueKey('ward-vital-heart_rate')),
+        '82',
+      );
+      await tapVisible(tester, find.byKey(const Key('save-ward-vitals')));
+      expect(repo.savedVisitVitals, [
+        {VitalField.heartRate: '82'},
+      ]);
     });
 
     testWidgets('an empty duty explains where patients come from', (

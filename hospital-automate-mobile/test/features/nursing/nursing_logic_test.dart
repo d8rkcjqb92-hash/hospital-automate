@@ -8,6 +8,8 @@ import 'package:hms_mobile/features/doctor/data/doctor_models.dart';
 import 'package:hms_mobile/features/doctor/data/doctor_repository.dart';
 import 'package:hms_mobile/features/nursing/data/nursing_models.dart';
 import 'package:hms_mobile/features/nursing/data/nursing_repository.dart';
+import 'package:hms_mobile/features/nursing/data/opd_triage.dart';
+import 'package:hms_mobile/features/patient/data/record_models.dart';
 import 'package:hms_mobile/features/nursing/ui/nursing_ui.dart';
 import 'package:hms_mobile/features/nursing/ui/ward_care_sections.dart';
 import 'package:hms_mobile/features/nursing/ui/ward_patients_screen.dart';
@@ -48,6 +50,50 @@ const base = '/api/v1/';
 RequestOptions only(FakeAdapter adapter) => adapter.requests.single;
 
 void main() {
+  group('OPD triage (MF-012)', () {
+    final day = DateTime(2026, 12, 12);
+    QueueToken token(
+      int id,
+      int number,
+      String status,
+      int patient, {
+      DateTime? date,
+    }) => QueueToken(
+      id: id,
+      tokenNumber: number,
+      status: status,
+      tokenDate: date ?? day,
+      patientId: patient,
+      patientName: 'Synthetic $patient',
+    );
+
+    test('keeps today\'s tokens not yet with the doctor, by token number', () {
+      final shown = opdTriageTokens([
+        token(1, 4, 'Ready', 40),
+        token(2, 2, 'Waiting', 20),
+        token(3, 1, 'In Consultation', 10),
+        token(4, 3, 'Completed', 30),
+        token(5, 5, 'Called', 50),
+        token(6, 6, 'Waiting', 60, date: DateTime(2026, 12, 11)),
+      ], day);
+      expect([for (final t in shown) t.tokenNumber], [2, 4, 5]);
+    });
+
+    test('lists a patient once and skips patients already on the ward', () {
+      final shown = opdTriageTokens(
+        [
+          token(1, 1, 'Waiting', 10),
+          token(2, 2, 'Acknowledged', 10),
+          token(3, 3, 'Waiting', 11),
+          token(4, 4, 'Waiting', 12),
+        ],
+        day,
+        listedPatients: {11},
+      );
+      expect([for (final t in shown) t.patientId], [10, 12]);
+    });
+  });
+
   final t = AppLocalizationsEn();
 
   group('models read the serializers', () {
