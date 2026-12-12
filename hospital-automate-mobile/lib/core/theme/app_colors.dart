@@ -1,13 +1,13 @@
 import 'package:flutter/painting.dart';
 
-/// HMS colour tokens ("Clinical Calm"), copied from the web app's
-/// `src/index.css` @theme block so web and mobile share one palette.
+/// HMS colour tokens, copied from the web app's `src/index.css` @theme block
+/// and its deep-teal page design (AppBackground.css, GuestHome.css) so web
+/// and mobile share one palette.
 ///
 /// The web app draws two kinds of surface:
-/// * the light page canvas and white popovers, with `ink` text;
-/// * teal surfaces (the top header and every card on a page) with white
-///   text, from the `.hms-surface-dark` rule. [card] and the `onCard*` and
-///   `cardTint*` tokens are that second set.
+/// * white inputs and popovers, with `ink` text;
+/// * teal surfaces (the page canvas, the header and every card) with white
+///   text. [canvas]/`onCanvas*` and [card]/`onCard*`/`cardTint*` are that set.
 abstract final class AppColors {
   // Brand: deep clinical teal. 600 is the primary action colour.
   static const brand50 = Color(0xFFEEF8F8);
@@ -53,10 +53,23 @@ abstract final class AppColors {
   static const amber600 = Color(0xFFA86D0B);
   static const amber700 = Color(0xFF87560D);
 
-  // Page canvas (body) and its backdrop gradient (AppBackground.css).
-  static const canvas = Color(0xFFD6EAEB);
-  static const canvasTop = Color(0xFFDBEDEE);
-  static const canvasBottom = Color(0xFFD1E6E8);
+  // Page canvas and its backdrop gradient (AppBackground.css): deep teal,
+  // with white text on it (`.hms-page-dark.hms-surface-dark`).
+  static const canvas = Color(0xFF005455);
+  static const canvasTop = Color(0xFF004A4B);
+  static const canvasBottom = Color(0xFF004D4F);
+
+  /// Fine light dot grid over the canvas: rgb(160 235 238 / 0.16).
+  static const canvasDot = Color(0x29A0EBEE);
+
+  /// Text written straight on the canvas.
+  static const onCanvas = Color(0xFFFFFFFF);
+
+  /// Secondary text on the canvas (`text-white/85`).
+  static const onCanvasMuted = Color(0xD9FFFFFF);
+
+  /// Chevrons and quiet icons on the canvas (white/60).
+  static const onCanvasSubtle = Color(0x99FFFFFF);
 
   // Light surfaces: popovers, dialogs, inputs on the canvas.
   static const surface = Color(0xFFFFFFFF);
@@ -64,8 +77,21 @@ abstract final class AppColors {
   static const lineStrong = ink300;
 
   // Teal surfaces: header and cards (`--card-surface`, `--card-raised`).
-  static const card = Color(0xFF176E79);
-  static const cardRaised = Color(0xFF105861);
+  static const card = Color(0xFF03656A);
+  static const cardRaised = Color(0xFF02555A);
+
+  /// Cyan card edge (`border-color: rgb(64 200 206 / 0.45)`).
+  static const cardEdge = Color(0x7340C8CE);
+
+  /// Glassy sheen over a card: white 6% fading out by 55%.
+  static const cardSheen = Color(0x0FFFFFFF);
+
+  /// Guest tiles (`.guest-glass`): a little lighter teal, stronger edge.
+  static const glass = Color(0xFF03646A);
+  static const glassEdge = Color(0x8040C8CE);
+
+  /// Department icon well on a glass tile (`bg-[#08474d]/80`).
+  static const glassIconWell = Color(0xCC08474D);
 
   /// Primary button fill on a teal surface (darker so it stays visible).
   static const cardButton = Color(0xFF0B4950);
@@ -111,9 +137,18 @@ abstract final class AppColors {
   /// Backdrop behind the mobile drawer (`bg-ink-950/50`).
   static const scrim = Color(0x800D1319);
 
-  // Guest hero (`bg-brand-900` with brand-100/200 text).
-  static const hero = brand900;
-  static const heroEyebrow = brand200;
-  static const heroBody = Color(0xE6D6EEEF); // brand-100/90
-  static const heroOutline = Color(0x4DFFFFFF); // white/30
+  // Guest hero (GuestHome.css `.guest-hero`): teal gradient, dot grid,
+  // cyan edge, white text.
+  static const hero = Color(0xFF004446);
+  static const heroStart = Color(0xFF003F41);
+  static const heroMid = Color(0xFF004A4D);
+  static const heroEnd = Color(0xFF005A5D);
+  static const heroGlow = Color(0xE6005E62); // rgb(0 94 98 / 0.9)
+  static const heroDot = Color(0x24FFFFFF); // white/14
+  static const heroEdge = Color(0x6640C8CE); // rgb(64 200 206 / 0.4)
+  static const heroEyebrow = Color(0xD9FFFFFF); // white/85
+  static const heroBody = Color(0xE6FFFFFF); // white/90
+  static const heroOutline = Color(0x59FFFFFF); // white/35
+  static const heroOutlineFill = Color(0x0AFFFFFF); // white/4
+  static const heroPrimaryText = Color(0xFF0A4F55);
 }

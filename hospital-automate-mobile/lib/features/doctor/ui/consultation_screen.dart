@@ -143,7 +143,7 @@ class _ConsultationListScreenState extends State<ConsultationListScreen> {
               children: [
                 Text(
                   t.visitsAtHospital('${visits.length}'),
-                  style: AppTypography.small(color: AppColors.ink500),
+                  style: AppTypography.small(color: AppColors.onCardMuted),
                 ),
                 const SizedBox(height: AppSpacing.x2),
                 _visitList(t, shown),

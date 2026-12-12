@@ -258,7 +258,7 @@ class _DoctorCard extends StatelessWidget {
       padding: const EdgeInsets.only(top: AppSpacing.x1),
       child: Row(
         children: [
-          Icon(icon, size: 14, color: AppColors.ink400),
+          Icon(icon, size: 14, color: AppColors.onCardMuted),
           const SizedBox(width: AppSpacing.x2),
           Expanded(child: Text(text, style: AppTypography.small())),
         ],
@@ -298,7 +298,7 @@ class _DoctorCard extends StatelessWidget {
                             Text(
                               d.ref,
                               style: AppTypography.small(
-                                color: AppColors.ink400,
+                                color: AppColors.onCardMuted,
                               ),
                             ),
                           ],

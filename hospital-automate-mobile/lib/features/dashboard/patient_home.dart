@@ -65,7 +65,7 @@ class PatientHome extends StatelessWidget {
           const SizedBox(height: AppSpacing.x2),
           Text(
             t.viewingHospital(session.activeHospital!.name),
-            style: AppTypography.small(color: AppColors.ink500),
+            style: AppTypography.small(color: AppColors.onCardMuted),
           ),
         ],
         const SizedBox(height: AppSpacing.x6),

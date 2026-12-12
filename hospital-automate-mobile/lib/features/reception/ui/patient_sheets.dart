@@ -49,7 +49,7 @@ Future<PatientChoice?> showPatientDetails(
         ),
         Text(
           r.uhid ?? t.ptNotIssued,
-          style: AppTypography.small(color: AppColors.ink500),
+          style: AppTypography.small(color: AppColors.onCardMuted),
         ),
         const SizedBox(height: AppSpacing.x3),
         HmsDividedColumn(

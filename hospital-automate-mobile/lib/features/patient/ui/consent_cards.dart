@@ -265,12 +265,12 @@ class _DataRightsCardState extends State<DataRightsCard> {
                   ?notice.officerEmail,
                   ?notice.officerPhone,
                 ].where((s) => s.isNotEmpty).join(' · '),
-                style: AppTypography.small(color: AppColors.ink700),
+                style: AppTypography.small(color: AppColors.onCard),
               ),
               if (notice.responseDays != null)
                 Text(
                   t.csAnswersWithin('${notice.responseDays}'),
-                  style: AppTypography.small(color: AppColors.ink500),
+                  style: AppTypography.small(color: AppColors.onCardMuted),
                 ),
               const SizedBox(height: AppSpacing.x3),
               DropdownButtonFormField<String>(

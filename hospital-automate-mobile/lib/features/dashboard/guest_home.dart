@@ -12,7 +12,6 @@ import '../../shared/widgets/hms_card.dart';
 import '../../shared/widgets/hms_dialog.dart';
 import '../../shared/widgets/page_header.dart';
 import '../../shared/widgets/stat_tile.dart';
-import '../../shared/widgets/tone.dart';
 import '../navigation/nav_config.dart';
 import 'role_homes.dart';
 
@@ -34,29 +33,10 @@ class GuestHome extends StatelessWidget {
           container: true,
           child: StatTileGrid(
             children: [
-              StatTile(
-                icon: LucideIcons.usersRound,
-                label: l10n.tilePatientsToday,
-                hint: l10n.signInToSee,
-              ),
-              StatTile(
-                icon: LucideIcons.calendarDays,
-                tone: HmsTone.accent,
-                label: l10n.tileAppointmentsToday,
-                hint: l10n.signInToSee,
-              ),
-              StatTile(
-                icon: LucideIcons.listOrdered,
-                tone: HmsTone.warning,
-                label: l10n.tileWaitingInQueue,
-                hint: l10n.signInToSee,
-              ),
-              StatTile(
-                icon: LucideIcons.bedDouble,
-                tone: HmsTone.success,
-                label: l10n.tileBedsAvailable,
-                hint: l10n.signInToSee,
-              ),
+              _GlanceTile(emoji: '🧑‍🤝‍🧑', label: l10n.tilePatientsToday),
+              _GlanceTile(emoji: '📅', label: l10n.tileAppointmentsToday),
+              _GlanceTile(emoji: '🕒', label: l10n.tileWaitingInQueue),
+              _GlanceTile(emoji: '🛏️', label: l10n.tileBedsAvailable),
             ],
           ),
         ),
@@ -74,94 +54,259 @@ class GuestHome extends StatelessWidget {
   }
 }
 
+/// GuestHome.css `.guest-hero`: deep teal gradient with a soft glow on the
+/// right, a fine white dot grid, a cyan edge, and the doctor photo fading in
+/// at the bottom right.
 class _Hero extends StatelessWidget {
   const _Hero();
+
+  /// Photo height on the web (`h-[340px]`) and on a phone.
+  static const _photoHeightWide = 340.0;
+  static const _photoHeightNarrow = 210.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.sm;
+    final text = _HeroText(wide: wide);
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadii.xxxl)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0xB300282A),
+            offset: Offset(0, 18),
+            blurRadius: 40,
+            spreadRadius: -24,
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.all(Radius.circular(AppRadii.xxxl)),
+        child: CustomPaint(
+          painter: const _HeroBackgroundPainter(),
+          foregroundPainter: const _HeroEdgePainter(),
+          child: wide
+              ? ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 342),
+                  child: Stack(
+                    children: [
+                      const Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: _DoctorPhoto(height: _photoHeightWide),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(42, 62, 40, 30),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 700),
+                          child: text,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.x6,
+                        AppSpacing.x10,
+                        AppSpacing.x6,
+                        0,
+                      ),
+                      child: text,
+                    ),
+                    const Align(
+                      alignment: Alignment.bottomRight,
+                      child: _DoctorPhoto(height: _photoHeightNarrow),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroText extends StatelessWidget {
+  const _HeroText({required this.wide});
+
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.sm;
-    const outline = BorderSide(color: AppColors.heroOutline);
-    return Container(
-      padding: wide
-          ? const EdgeInsets.symmetric(horizontal: AppSpacing.x10, vertical: 56)
-          : const EdgeInsets.symmetric(
-              horizontal: AppSpacing.x6,
-              vertical: AppSpacing.x10,
-            ),
-      decoration: const BoxDecoration(
-        color: AppColors.hero,
-        borderRadius: BorderRadius.all(Radius.circular(AppRadii.xxxl)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.guestEyebrow.toUpperCase(),
-            style: AppTypography.caption(
-              weight: FontWeight.w600,
-              color: AppColors.heroEyebrow,
-            ).copyWith(letterSpacing: 1.44),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.guestEyebrow.toUpperCase(),
+          style: AppTypography.style(
+            wide ? 15 : 12,
+            weight: FontWeight.w600,
+            color: AppColors.heroEyebrow,
+            letterSpacing: wide ? 1.8 : 1.44,
           ),
-          const SizedBox(height: AppSpacing.x3),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 672),
-            child: Semantics(
-              header: true,
-              child: Text(
-                l10n.guestTitle,
-                style: AppTypography.style(
-                  wide ? 36 : 30,
-                  weight: FontWeight.w600,
-                  height: wide ? 45 : 37.5,
-                  color: Colors.white,
-                  letterSpacing: wide ? -0.9 : -0.75,
-                ),
-              ),
+        ),
+        SizedBox(height: wide ? 18 : AppSpacing.x3),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.guestTitle,
+            style: AppTypography.style(
+              wide ? 44 : 30,
+              weight: FontWeight.w700,
+              height: wide ? 52 : 37.5,
+              color: Colors.white,
+              letterSpacing: wide ? -1.1 : -0.75,
             ),
           ),
-          const SizedBox(height: AppSpacing.x4),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 576),
-            child: Text(
-              l10n.guestBody,
-              style: AppTypography.style(
-                15,
-                height: 28,
-                color: AppColors.heroBody,
-              ),
+        ),
+        SizedBox(height: wide ? 14 : AppSpacing.x4),
+        Text(
+          l10n.guestBody,
+          style: AppTypography.style(
+            wide ? 19 : 15,
+            height: wide ? 31 : 28,
+            color: AppColors.heroBody,
+          ),
+        ),
+        SizedBox(height: wide ? 24 : 28),
+        Wrap(
+          spacing: wide ? AppSpacing.x5 : AppSpacing.x3,
+          runSpacing: AppSpacing.x3,
+          children: [
+            _HeroButton(
+              label: l10n.bookAppointment,
+              icon: LucideIcons.calendarPlus,
+              primary: true,
+              large: wide,
+              onTap: () => context.go(AppRoutes.patientLogin),
+            ),
+            _HeroButton(
+              label: l10n.patientSignIn,
+              icon: LucideIcons.logIn,
+              large: wide,
+              onTap: () => context.go(AppRoutes.patientLogin),
+            ),
+            _HeroButton(
+              label: l10n.staffSignIn,
+              icon: LucideIcons.logIn,
+              large: wide,
+              onTap: () => context.go(AppRoutes.staffLogin),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// `.guest-hero__doctor`: the photo with its left and top edges faded so its
+/// backdrop melts into the hero.
+class _DoctorPhoto extends StatelessWidget {
+  const _DoctorPhoto({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: IgnorePointer(
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [Color(0x00000000), Color(0xFF000000)],
+            stops: [0, 0.24],
+          ).createShader(bounds),
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x00000000), Color(0xFF000000)],
+              stops: [0, 0.06],
+            ).createShader(bounds),
+            child: Image.asset(
+              'assets/images/hero-doctor.webp',
+              height: height,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
             ),
           ),
-          const SizedBox(height: 28),
-          Wrap(
-            spacing: AppSpacing.x3,
-            runSpacing: AppSpacing.x3,
-            children: [
-              _HeroButton(
-                label: l10n.bookAppointment,
-                icon: LucideIcons.calendarPlus,
-                fill: Colors.white,
-                foreground: AppColors.brand800,
-                onTap: () => context.go(AppRoutes.patientLogin),
-              ),
-              _HeroButton(
-                label: l10n.patientSignIn,
-                icon: LucideIcons.logIn,
-                border: outline,
-                onTap: () => context.go(AppRoutes.patientLogin),
-              ),
-              _HeroButton(
-                label: l10n.staffSignIn,
-                icon: LucideIcons.logIn,
-                border: outline,
-                onTap: () => context.go(AppRoutes.staffLogin),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// The hero's layered background: base gradient, right-side glow, dot grid.
+class _HeroBackgroundPainter extends CustomPainter {
+  const _HeroBackgroundPainter();
+
+  static const _dotSpacing = 22.0;
+  static const _dotRadius = 1.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          // 110deg: from the left edge, slightly downward, to the right.
+          begin: Alignment(-1, -0.36),
+          end: Alignment(1, 0.36),
+          colors: [AppColors.heroStart, AppColors.heroMid, AppColors.heroEnd],
+          stops: [0, 0.55, 1],
+        ).createShader(rect),
+    );
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0.76, -0.1),
+          radius: 0.7,
+          colors: [AppColors.heroGlow, AppColors.heroGlow.withValues(alpha: 0)],
+          stops: const [0, 1],
+        ).createShader(rect),
+    );
+    final dot = Paint()..color = AppColors.heroDot;
+    for (var y = _dotSpacing / 2; y < size.height; y += _dotSpacing) {
+      for (var x = _dotSpacing / 2; x < size.width; x += _dotSpacing) {
+        canvas.drawCircle(Offset(x, y), _dotRadius, dot);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroBackgroundPainter oldDelegate) => false;
+}
+
+/// The cyan edge, drawn over the photo.
+class _HeroEdgePainter extends CustomPainter {
+  const _HeroEdgePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rrect = RRect.fromRectAndRadius(
+      (Offset.zero & size).deflate(0.5),
+      const Radius.circular(AppRadii.xxxl),
+    );
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = AppColors.heroEdge,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroEdgePainter oldDelegate) => false;
 }
 
 class _HeroButton extends StatelessWidget {
@@ -169,55 +314,244 @@ class _HeroButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onTap,
-    this.fill = Colors.transparent,
-    this.foreground = Colors.white,
-    this.border = BorderSide.none,
+    this.primary = false,
+    this.large = false,
   });
 
   final String label;
   final IconData icon;
   final VoidCallback onTap;
-  final Color fill;
-  final Color foreground;
-  final BorderSide border;
+  final bool primary;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      child: Material(
-        color: fill,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadii.button,
-          side: border,
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: AppRadii.button,
-          child: SizedBox(
-            height: AppDimensions.controlLarge,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.x5),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 17, color: foreground),
-                  const SizedBox(width: AppSpacing.x2),
-                  Flexible(
-                    child: Text(
-                      label,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body(
-                        weight: FontWeight.w600,
-                        color: foreground,
-                      ),
+    final foreground = primary ? AppColors.heroPrimaryText : Colors.white;
+    const radius = BorderRadius.all(Radius.circular(AppRadii.xl));
+    final button = Material(
+      color: primary ? Colors.white : AppColors.heroOutlineFill,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: primary
+            ? BorderSide.none
+            : const BorderSide(color: AppColors.heroOutline),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: SizedBox(
+          height: large ? 55 : 44,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: large ? (primary ? 22 : 26) : AppSpacing.x5,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: primary ? 20 : 19, color: foreground),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.style(
+                      large ? (primary ? 17 : 16) : 14,
+                      weight: FontWeight.w600,
+                      color: foreground,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      child: primary
+          ? DecoratedBox(
+              decoration: const BoxDecoration(
+                borderRadius: radius,
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x80000000),
+                    offset: Offset(0, 6),
+                    blurRadius: 16,
+                    spreadRadius: -8,
+                  ),
+                ],
+              ),
+              child: button,
+            )
+          : button,
+    );
+  }
+}
+
+/// `.guest-glass`: a glassy teal tile with a cyan edge.
+class _GlassTile extends StatelessWidget {
+  const _GlassTile({
+    required this.child,
+    required this.minHeight,
+    this.onTap,
+    this.semanticLabel,
+  });
+
+  final Widget child;
+  final double minHeight;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.all(Radius.circular(AppRadii.xxxl));
+    final content = ConstrainedBox(
+      constraints: BoxConstraints(minHeight: minHeight),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.x5,
+          vertical: AppSpacing.x4,
+        ),
+        child: Align(alignment: Alignment.centerLeft, child: child),
+      ),
+    );
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      label: semanticLabel,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x99000000),
+              offset: Offset(0, 10),
+              blurRadius: 24,
+              spreadRadius: -16,
+            ),
+          ],
+        ),
+        child: Material(
+          color: AppColors.glass,
+          shape: const RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(color: AppColors.glassEdge),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Ink(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                stops: [0, 0.55],
+                colors: [Color(0x12FFFFFF), Color(0x03FFFFFF)],
+              ),
+            ),
+            child: onTap == null
+                ? content
+                : InkWell(
+                    onTap: onTap,
+                    hoverColor: AppColors.onCardHover,
+                    splashColor: AppColors.onCardLine,
+                    child: content,
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An emoji icon with the web's soft drop shadow (`EMOJI_SHADOW`).
+class _Emoji extends StatelessWidget {
+  const _Emoji(this.emoji, {required this.size});
+
+  final String emoji;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Text(
+        emoji,
+        style: TextStyle(
+          fontSize: size,
+          height: 1,
+          shadows: const [
+            Shadow(
+              color: Color(0x59000000),
+              offset: Offset(0, 3),
+              blurRadius: 4,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A "Today at a glance" tile: emoji, label, a dash and "Sign in to see".
+class _GlanceTile extends StatelessWidget {
+  const _GlanceTile({required this.emoji, required this.label});
+
+  final String emoji;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final narrow = MediaQuery.sizeOf(context).width < AppBreakpoints.sm;
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppTypography.body(
+            weight: FontWeight.w600,
+            color: AppColors.onCard,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.x1),
+        Text(
+          '—',
+          style: AppTypography.style(
+            24,
+            weight: FontWeight.w600,
+            height: 24,
+            color: AppColors.onCard,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          l10n.signInToSee,
+          style: AppTypography.small(color: AppColors.heroEyebrow),
+        ),
+      ],
+    );
+    // On a phone a half-width tile is too narrow for emoji and text side by
+    // side, so the emoji sits above the text.
+    return _GlassTile(
+      minHeight: 118,
+      semanticLabel: '$label, ${l10n.signInToSee}',
+      child: ExcludeSemantics(
+        child: narrow
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: AppSpacing.x1),
+                  _Emoji(emoji, size: 34),
+                  const SizedBox(height: AppSpacing.x3),
+                  details,
+                ],
+              )
+            : Row(
+                children: [
+                  _Emoji(emoji, size: 44),
+                  const SizedBox(width: AppSpacing.x4),
+                  Expanded(child: details),
+                ],
+              ),
       ),
     );
   }
@@ -357,6 +691,22 @@ final _departments = [
   ),
 ];
 
+/// GuestHome.jsx `DEPARTMENT_EMOJI`: 3D-style icons for the department
+/// tiles; a tile without one keeps its line icon.
+const _departmentEmoji = {
+  'Patients': '🧑‍🤝‍🧑',
+  'Appointments': '📅',
+  'Nurses': '👩‍⚕️',
+  'IPD': '🛏️',
+  'Emergency': '🚑',
+  'Laboratory': '🧪',
+  'Pharmacy': '💊',
+  'BloodBank': '🩸',
+  'Billing': '🧾',
+  'Inventory': '📦',
+  'Reports': '📊',
+};
+
 class _DepartmentGrid extends StatelessWidget {
   const _DepartmentGrid();
 
@@ -387,43 +737,47 @@ class _DepartmentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final title = dept.title(l10n);
-    return HmsCard(
+    final emoji = _departmentEmoji[dept.module];
+    return _GlassTile(
       onTap: () => _showLocked(context),
       semanticLabel: '$title, ${l10n.signInRequired}',
-      padding: const EdgeInsets.all(AppSpacing.x5),
+      minHeight: 96,
       child: ExcludeSemantics(
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            HmsIconTile(icon: dept.icon, fill: AppColors.cardTintBrand),
-            const SizedBox(width: AppSpacing.x3),
+            Container(
+              width: 58,
+              height: 58,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: AppColors.glassIconWell,
+                borderRadius: BorderRadius.all(Radius.circular(AppRadii.xl)),
+              ),
+              child: emoji == null
+                  ? Icon(dept.icon, size: 30, color: Colors.white)
+                  : _Emoji(emoji, size: 34),
+            ),
+            const SizedBox(width: AppSpacing.x4),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          title,
-                          style: AppTypography.style(
-                            16,
-                            weight: FontWeight.w600,
-                            height: 24,
-                            color: AppColors.onCard,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.x1_5),
-                      const Icon(
-                        LucideIcons.lock,
-                        size: 13,
-                        color: AppColors.onCard,
-                      ),
-                    ],
+                  Text(
+                    title,
+                    style: AppTypography.style(
+                      16,
+                      weight: FontWeight.w700,
+                      height: 24,
+                      color: AppColors.onCard,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.x1),
-                  Text(dept.text(l10n), style: AppTypography.body()),
+                  Text(
+                    dept.text(l10n),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body(color: AppColors.heroBody),
+                  ),
                 ],
               ),
             ),

@@ -61,7 +61,7 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.canvas,
       splashFactory: InkRipple.splashFactory,
       visualDensity: VisualDensity.standard,
-      iconTheme: const IconThemeData(color: AppColors.ink600, size: 20),
+      iconTheme: const IconThemeData(color: AppColors.onCanvasMuted, size: 20),
       dividerTheme: const DividerThemeData(
         color: AppColors.onCardLine,
         thickness: 1,

@@ -74,6 +74,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Same photo as the web guest hero (src/assets/hero-doctor.webp).
+  assets:
+    - assets/images/hero-doctor.webp
+
   # Inter, the web app's typeface (@fontsource-variable/inter). OFL licence in assets/fonts/OFL.txt.
   fonts:
     - family: Inter

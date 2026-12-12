@@ -165,7 +165,7 @@ class _SaleReturnsState extends State<_SaleReturns> {
                 if (s.substitutedFor != null)
                   Text(
                     t.phInsteadOf(s.substitutedFor!),
-                    style: AppTypography.small(color: AppColors.ink500),
+                    style: AppTypography.small(color: AppColors.onCardMuted),
                   ),
                 Text(
                   [

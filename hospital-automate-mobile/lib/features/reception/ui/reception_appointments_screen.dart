@@ -369,7 +369,7 @@ class _ReceptionAppointmentsScreenState
         const SizedBox(height: AppSpacing.x2),
         Text(
           t.apptShowing('${shown.length}', '${rows.length}'),
-          style: AppTypography.small(color: AppColors.ink500),
+          style: AppTypography.small(color: AppColors.onCardMuted),
         ),
       ],
     );

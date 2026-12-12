@@ -223,7 +223,9 @@ class _RadiologyScreenState extends State<RadiologyScreen> {
                         s.indication,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTypography.small(color: AppColors.ink500),
+                        style: AppTypography.small(
+                          color: AppColors.onCardMuted,
+                        ),
                       ),
                     Text(
                       [
@@ -231,7 +233,9 @@ class _RadiologyScreenState extends State<RadiologyScreen> {
                         formatDateTime(t, s.when),
                       ].join(' · '),
                       style: AppTypography.small(
-                        color: urgent ? AppColors.red700 : AppColors.ink500,
+                        color: urgent
+                            ? AppColors.red700
+                            : AppColors.onCardMuted,
                         weight: urgent ? FontWeight.w600 : FontWeight.w400,
                       ),
                     ),
