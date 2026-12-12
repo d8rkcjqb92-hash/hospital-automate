@@ -303,11 +303,16 @@ class _QueueBoardScreenState extends State<QueueBoardScreen> {
               : t.doctorQueueIntro,
           actions: [
             if (widget.desk) ..._deskActions(t),
-            HmsButton(
-              label: t.refresh,
-              icon: LucideIcons.refreshCw,
-              variant: HmsButtonVariant.secondary,
-              onPressed: _loader.loading ? null : _refresh,
+            // Rebuilt with the loader, so the button is enabled again once
+            // the first load finishes.
+            ListenableBuilder(
+              listenable: _loader,
+              builder: (context, _) => HmsButton(
+                label: t.refresh,
+                icon: LucideIcons.refreshCw,
+                variant: HmsButtonVariant.secondary,
+                onPressed: _loader.loading ? null : _refresh,
+              ),
             ),
           ],
         ),

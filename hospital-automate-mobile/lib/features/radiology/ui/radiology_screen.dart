@@ -104,11 +104,16 @@ class _RadiologyScreenState extends State<RadiologyScreen> {
           title: t.navRadiology,
           description: t.imgIntro(hospital),
           actions: [
-            HmsButton(
-              label: t.refresh,
-              icon: LucideIcons.refreshCw,
-              variant: HmsButtonVariant.secondary,
-              onPressed: _loader.loading ? null : _loader.load,
+            // Rebuilt with the loader, so the button is enabled again once
+            // the first load finishes.
+            ListenableBuilder(
+              listenable: _loader,
+              builder: (context, _) => HmsButton(
+                label: t.refresh,
+                icon: LucideIcons.refreshCw,
+                variant: HmsButtonVariant.secondary,
+                onPressed: _loader.loading ? null : _loader.load,
+              ),
             ),
             if (_isDoctor)
               HmsButton(

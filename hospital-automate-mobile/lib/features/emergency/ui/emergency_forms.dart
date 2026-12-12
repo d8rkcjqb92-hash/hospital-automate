@@ -148,7 +148,6 @@ class _RegisterBodyState extends State<_RegisterBody>
       children: [
         HmsSearchField(
           hint: t.erSearchPatient,
-          surface: HmsSurface.card,
           onChanged: (text) => _query = text,
           onSubmitted: (_) => _search(),
         ),
