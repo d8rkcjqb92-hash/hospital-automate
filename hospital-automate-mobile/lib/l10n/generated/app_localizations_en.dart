@@ -3046,6 +3046,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Patients appear here when they are in a ward you are on duty in, or assigned to you for today\'s shift.';
 
   @override
+  String get opdTriage => 'OPD triage';
+
+  @override
+  String get opdTriageIntro =>
+      'Today\'s OPD patients waiting for the doctor. Open one to record vitals before the consultation.';
+
+  @override
+  String get noOpdTriage => 'No OPD patient is waiting for the doctor.';
+
+  @override
   String get nobodyCalled => 'Nobody called';
 
   @override

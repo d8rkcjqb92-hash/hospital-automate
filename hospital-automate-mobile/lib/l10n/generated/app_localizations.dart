@@ -5515,6 +5515,24 @@ abstract class AppLocalizations {
   /// **'Patients appear here when they are in a ward you are on duty in, or assigned to you for today\'s shift.'**
   String get noWardPatientsHint;
 
+  /// No description provided for @opdTriage.
+  ///
+  /// In en, this message translates to:
+  /// **'OPD triage'**
+  String get opdTriage;
+
+  /// No description provided for @opdTriageIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s OPD patients waiting for the doctor. Open one to record vitals before the consultation.'**
+  String get opdTriageIntro;
+
+  /// No description provided for @noOpdTriage.
+  ///
+  /// In en, this message translates to:
+  /// **'No OPD patient is waiting for the doctor.'**
+  String get noOpdTriage;
+
   /// No description provided for @nobodyCalled.
   ///
   /// In en, this message translates to:

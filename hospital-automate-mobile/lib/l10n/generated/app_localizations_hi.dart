@@ -3037,6 +3037,16 @@ class AppLocalizationsHi extends AppLocalizations {
       'मरीज़ यहाँ तब दिखते हैं जब वे आपकी ड्यूटी वाले वार्ड में हों, या आज की शिफ़्ट के लिए आपको सौंपे गए हों।';
 
   @override
+  String get opdTriage => 'OPD ट्राइएज';
+
+  @override
+  String get opdTriageIntro =>
+      'आज के OPD मरीज़ जो डॉक्टर का इंतज़ार कर रहे हैं। परामर्श से पहले वाइटल्स दर्ज करने के लिए किसी को खोलें।';
+
+  @override
+  String get noOpdTriage => 'कोई OPD मरीज़ डॉक्टर का इंतज़ार नहीं कर रहा।';
+
+  @override
   String get nobodyCalled => 'कोई नहीं बुलाया गया';
 
   @override

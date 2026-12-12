@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:hms_mobile/features/doctor/data/doctor_models.dart';
 import 'package:hms_mobile/features/nursing/data/nursing_models.dart';
+import 'package:hms_mobile/features/patient/data/record_models.dart';
 import 'package:hms_mobile/features/nursing/data/nursing_repository.dart';
 
 /// In-memory [NursingRepository] for widget tests. Synthetic data only. Set
@@ -20,6 +21,7 @@ class FakeNursingRepository implements NursingRepository {
     this.taskRows = const [],
     this.dueRows = const [],
     this.orderRows = const [],
+    this.queueRows = const [],
   });
 
   static const testNurse = NurseProfile(
@@ -40,6 +42,7 @@ class FakeNursingRepository implements NursingRepository {
   List<CareTask> taskRows;
   List<Dose> dueRows;
   List<MedicationOrder> orderRows;
+  List<QueueToken> queueRows;
 
   Object? readError;
   Object? writeError;
@@ -78,6 +81,9 @@ class FakeNursingRepository implements NursingRepository {
     required int nurseId,
     required DateTime day,
   }) => _read(patientDutyRows);
+
+  @override
+  Future<List<QueueToken>> queue({required DateTime day}) => _read(queueRows);
 
   @override
   Future<List<Admission>> admissions({int? patientId}) => _read([
