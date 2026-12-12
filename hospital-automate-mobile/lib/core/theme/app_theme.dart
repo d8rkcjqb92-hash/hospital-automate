@@ -21,33 +21,52 @@ abstract final class AppTheme {
       onSecondary: Colors.white,
       error: AppColors.red600,
       onError: Colors.white,
+      // Every Material surface is teal now (pickers, menus, sheets), so the
+      // default text on it is light, never Material's dark ink.
       surface: AppColors.canvas,
-      onSurface: AppColors.ink900,
-      onSurfaceVariant: AppColors.ink500,
-      outline: AppColors.lineStrong,
-      outlineVariant: AppColors.line,
+      onSurface: AppColors.onCard,
+      onSurfaceVariant: AppColors.onCardMuted,
+      surfaceContainerLowest: AppColors.cardRaised,
+      surfaceContainerLow: AppColors.cardRaised,
+      surfaceContainer: AppColors.card,
+      surfaceContainerHigh: AppColors.card,
+      surfaceContainerHighest: AppColors.card,
+      secondaryContainer: AppColors.surface,
+      onSecondaryContainer: AppColors.brand800,
+      outline: AppColors.onCardLineStrong,
+      outlineVariant: AppColors.onCardLine,
       scrim: AppColors.scrim,
     );
 
     final text = TextTheme(
       headlineSmall: AppTypography.pageTitle(),
-      titleLarge: AppTypography.style(18, weight: FontWeight.w600, height: 28),
-      titleMedium: AppTypography.style(16, weight: FontWeight.w600, height: 24),
-      titleSmall: AppTypography.cardTitle(color: AppColors.ink900),
-      bodyLarge: AppTypography.style(15, height: 24),
-      bodyMedium: AppTypography.body(color: AppColors.ink900),
-      bodySmall: AppTypography.small(color: AppColors.ink500),
+      titleLarge: AppTypography.style(
+        18,
+        weight: FontWeight.w600,
+        height: 28,
+        color: AppColors.onCard,
+      ),
+      titleMedium: AppTypography.style(
+        16,
+        weight: FontWeight.w600,
+        height: 24,
+        color: AppColors.onCard,
+      ),
+      titleSmall: AppTypography.cardTitle(color: AppColors.onCard),
+      bodyLarge: AppTypography.style(15, height: 24, color: AppColors.onCard),
+      bodyMedium: AppTypography.body(color: AppColors.onCard),
+      bodySmall: AppTypography.small(color: AppColors.onCardMuted),
       labelLarge: AppTypography.body(
         weight: FontWeight.w500,
-        color: AppColors.ink900,
+        color: AppColors.onCard,
       ),
       labelMedium: AppTypography.small(
         weight: FontWeight.w500,
-        color: AppColors.ink700,
+        color: AppColors.onCanvasMuted,
       ),
       labelSmall: AppTypography.caption(
         weight: FontWeight.w500,
-        color: AppColors.ink500,
+        color: AppColors.onCardMuted,
       ),
     );
 
@@ -59,6 +78,8 @@ abstract final class AppTheme {
       fontFamily: AppTypography.fontFamily,
       textTheme: text,
       scaffoldBackgroundColor: AppColors.canvas,
+      // Hints (e.g. a dropdown's "Select doctor") on the teal inputs.
+      hintColor: AppColors.onCardMuted,
       splashFactory: InkRipple.splashFactory,
       visualDensity: VisualDensity.standard,
       iconTheme: const IconThemeData(color: AppColors.onCanvasMuted, size: 20),
@@ -114,22 +135,42 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         shape: onCardRounded,
       ),
-      // `.hms-input` on a light surface.
+      // `.hms-input` inside the teal cards, as on the web: the same look as
+      // HmsTextField, so a plain TextField or dropdown never shows white.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surface,
+        fillColor: AppColors.cardRaised,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.x3,
-          vertical: 10,
+          vertical: 13,
         ),
-        hintStyle: AppTypography.body(color: AppColors.ink400),
-        border: _inputBorder(AppColors.lineStrong),
-        enabledBorder: _inputBorder(AppColors.lineStrong),
-        focusedBorder: _inputBorder(AppColors.brand500),
+        hintStyle: AppTypography.body(color: AppColors.onCardMuted),
+        labelStyle: AppTypography.body(color: AppColors.onCardMuted),
+        floatingLabelStyle: AppTypography.small(
+          weight: FontWeight.w500,
+          color: AppColors.onCardMuted,
+        ),
+        border: _inputBorder(AppColors.onCardLineStrong),
+        enabledBorder: _inputBorder(AppColors.onCardLineStrong),
+        focusedBorder: _inputBorder(AppColors.brand300),
+        disabledBorder: _inputBorder(AppColors.onCardLine),
         errorBorder: _inputBorder(AppColors.red500),
         focusedErrorBorder: _inputBorder(AppColors.red500),
       ),
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: AppColors.onCard,
+        selectionHandleColor: AppColors.brand300,
+      ),
+      datePickerTheme: const DatePickerThemeData(
+        backgroundColor: AppColors.card,
+        surfaceTintColor: Colors.transparent,
+        headerForegroundColor: AppColors.onCard,
+      ),
+      timePickerTheme: const TimePickerThemeData(
+        backgroundColor: AppColors.card,
+      ),
+      segmentedButtonTheme: _segmentedTheme(),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.ink900,
@@ -137,6 +178,10 @@ abstract final class AppTheme {
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.card),
       ),
       chipTheme: _chipTheme(),
+      // Dialog and picker actions (Cancel / OK) on the teal surfaces.
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: AppColors.brand200),
+      ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.brand500,
       ),
@@ -176,6 +221,32 @@ abstract final class AppTheme {
         ),
       ),
       iconTheme: const IconThemeData(color: AppColors.onCanvas, size: 16),
+    );
+  }
+
+  /// Tab-like segmented buttons (Pharmacy, Billing) look like the filter
+  /// chips: a white pill when selected, light outlined text otherwise.
+  static SegmentedButtonThemeData _segmentedTheme() {
+    bool isSelected(Set<WidgetState> states) =>
+        states.contains(WidgetState.selected);
+    return SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              isSelected(states) ? AppColors.surface : Colors.transparent,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              isSelected(states) ? AppColors.brand800 : AppColors.onCanvas,
+        ),
+        side: const WidgetStatePropertyAll(
+          BorderSide(color: AppColors.onCardLineStrong),
+        ),
+        textStyle: WidgetStatePropertyAll(
+          AppTypography.small(weight: FontWeight.w500),
+        ),
+        visualDensity: VisualDensity.compact,
+      ),
     );
   }
 

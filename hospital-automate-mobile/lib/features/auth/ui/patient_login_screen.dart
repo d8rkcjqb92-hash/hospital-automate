@@ -457,22 +457,25 @@ class _MethodTabs extends StatelessWidget {
                       ),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 40),
+                        // Icon above the label so "Mobile OTP" and
+                        // "Token ID" fit a phone without being cut off.
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.x1,
+                            vertical: AppSpacing.x1_5,
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(icon, size: 14, color: AppColors.onCard),
-                              const SizedBox(width: AppSpacing.x1),
-                              Flexible(
-                                child: Text(
-                                  label,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.caption(
-                                    weight: FontWeight.w600,
-                                  ),
+                              const SizedBox(height: AppSpacing.x1),
+                              Text(
+                                label,
+                                maxLines: 2,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.caption(
+                                  weight: FontWeight.w600,
                                 ),
                               ),
                             ],

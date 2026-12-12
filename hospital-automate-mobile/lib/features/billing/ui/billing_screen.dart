@@ -102,17 +102,6 @@ class _BillingScreenState extends State<BillingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (billingDeskRoles.contains(
-          AppScope.of(context).session.state.activeRole,
-        )) ...[
-          FinalBillSection(onBilled: _refresh),
-          const SizedBox(height: AppSpacing.x4),
-          AdvancesCard(onChanged: _refresh),
-          const SizedBox(height: AppSpacing.x4),
-          UnbilledCard(onCharged: _refresh),
-          const PriceListCard(),
-          const SizedBox(height: AppSpacing.x4),
-        ],
         PageHeader(
           title: t.navBilling,
           description: t.billingDeskIntro,
@@ -133,6 +122,17 @@ class _BillingScreenState extends State<BillingScreen> {
           ],
         ),
         const SizedBox(height: AppSpacing.x4),
+        if (billingDeskRoles.contains(
+          AppScope.of(context).session.state.activeRole,
+        )) ...[
+          FinalBillSection(onBilled: _refresh),
+          const SizedBox(height: AppSpacing.x4),
+          AdvancesCard(onChanged: _refresh),
+          const SizedBox(height: AppSpacing.x4),
+          UnbilledCard(onCharged: _refresh),
+          const PriceListCard(),
+          const SizedBox(height: AppSpacing.x4),
+        ],
         _BillingCounts(loader: _stats),
         const SizedBox(height: AppSpacing.x4),
         SegmentedButton<_Tab>(
