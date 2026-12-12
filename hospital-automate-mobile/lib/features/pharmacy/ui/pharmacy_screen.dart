@@ -73,15 +73,19 @@ class _PharmacyScreenState extends State<PharmacyScreen> {
       children: [
         PageHeader(title: t.navPharmacy, description: t.pharmacyIntro),
         const SizedBox(height: AppSpacing.x4),
-        SegmentedButton<PharmacyView>(
-          showSelectedIcon: false,
-          segments: [
-            for (final v in PharmacyView.values)
-              if (v != PharmacyView.prescriptions || _readsPrescriptions)
-                ButtonSegment(value: v, label: Text(label(v))),
-          ],
-          selected: {_view},
-          onSelectionChanged: (s) => setState(() => _view = s.first),
+        // Scrolls sideways on a phone so each tab keeps its whole name.
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedButton<PharmacyView>(
+            showSelectedIcon: false,
+            segments: [
+              for (final v in PharmacyView.values)
+                if (v != PharmacyView.prescriptions || _readsPrescriptions)
+                  ButtonSegment(value: v, label: Text(label(v))),
+            ],
+            selected: {_view},
+            onSelectionChanged: (s) => setState(() => _view = s.first),
+          ),
         ),
         const SizedBox(height: AppSpacing.x4),
         switch (_view) {
