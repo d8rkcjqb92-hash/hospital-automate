@@ -133,7 +133,7 @@ class HmsButton extends StatelessWidget {
               ),
       HmsButtonVariant.ghost => _ButtonColors(
         Colors.transparent,
-        onCard ? AppColors.onCard : AppColors.ink700,
+        onCard ? AppColors.onCard : AppColors.onCanvas,
       ),
       HmsButtonVariant.danger => const _ButtonColors(
         AppColors.red600,

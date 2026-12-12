@@ -4,7 +4,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 
-/// Card.jsx: a teal surface (`rounded-2xl border border-line`) with white text.
+/// Card.jsx on the dark page: glassy teal (`--card-surface`) with a cyan edge,
+/// a faint top sheen and a soft drop shadow, with white text.
 class HmsCard extends StatelessWidget {
   const HmsCard({
     super.key,
@@ -25,21 +26,44 @@ class HmsCard extends StatelessWidget {
     return Semantics(
       container: true,
       label: semanticLabel,
-      child: Material(
-        color: AppColors.card,
-        shape: const RoundedRectangleBorder(
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
           borderRadius: AppRadii.card,
-          side: BorderSide(color: AppColors.onCardLine),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x99000000),
+              offset: Offset(0, 10),
+              blurRadius: 24,
+              spreadRadius: -16,
+            ),
+          ],
         ),
-        clipBehavior: Clip.antiAlias,
-        child: onTap == null
-            ? content
-            : InkWell(
-                onTap: onTap,
-                hoverColor: AppColors.onCardHover,
-                splashColor: AppColors.onCardLine,
-                child: content,
+        child: Material(
+          color: AppColors.card,
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.card,
+            side: BorderSide(color: AppColors.cardEdge),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Ink(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                stops: [0, 0.55],
+                colors: [AppColors.cardSheen, Color(0x00FFFFFF)],
               ),
+            ),
+            child: onTap == null
+                ? content
+                : InkWell(
+                    onTap: onTap,
+                    hoverColor: AppColors.onCardHover,
+                    splashColor: AppColors.onCardLine,
+                    child: content,
+                  ),
+          ),
+        ),
       ),
     );
   }

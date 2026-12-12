@@ -179,7 +179,7 @@ class _PatientLoginScreenState extends State<PatientLoginScreen> {
         Text(
           t.newToHms,
           textAlign: TextAlign.center,
-          style: AppTypography.small(color: AppColors.ink500),
+          style: AppTypography.small(color: AppColors.onCardMuted),
         ),
         Center(
           child: HmsButton(

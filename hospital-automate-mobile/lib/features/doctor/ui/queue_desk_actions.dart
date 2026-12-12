@@ -128,14 +128,16 @@ class _IssueChoice extends StatelessWidget {
                         padding: const EdgeInsets.only(top: AppSpacing.x1),
                         child: Text(
                           appointment.reason!,
-                          style: AppTypography.small(color: AppColors.ink500),
+                          style: AppTypography.small(
+                            color: AppColors.onCardMuted,
+                          ),
                         ),
                       ),
                   ],
                 ),
                 secondary: Text(
                   'A${'${appointment.id}'.padLeft(3, '0')}',
-                  style: AppTypography.small(color: AppColors.ink500),
+                  style: AppTypography.small(color: AppColors.onCardMuted),
                 ),
               ),
           ],

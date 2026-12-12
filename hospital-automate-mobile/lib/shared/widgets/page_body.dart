@@ -71,11 +71,11 @@ class Breadcrumbs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final muted = AppTypography.body(color: AppColors.ink500);
+    final muted = AppTypography.body(color: AppColors.onCanvasMuted);
     const chevron = Icon(
       LucideIcons.chevronRight,
       size: 14,
-      color: AppColors.ink400,
+      color: AppColors.onCanvasSubtle,
     );
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -106,7 +106,7 @@ class Breadcrumbs extends StatelessWidget {
           item.label(l10n),
           style: AppTypography.body(
             weight: FontWeight.w500,
-            color: AppColors.ink800,
+            color: AppColors.onCanvas,
           ),
         ),
       ],

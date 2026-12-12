@@ -208,7 +208,9 @@ class _QueueViewState extends State<_QueueView> {
                     padding: const EdgeInsets.only(bottom: AppSpacing.x2),
                     child: Text(
                       t.showingFirstOf(page.rows.length, page.count!),
-                      style: AppTypography.caption(color: AppColors.ink500),
+                      style: AppTypography.caption(
+                        color: AppColors.onCardMuted,
+                      ),
                     ),
                   ),
                 HmsCard(

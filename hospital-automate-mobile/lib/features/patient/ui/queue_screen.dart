@@ -73,7 +73,7 @@ class _QueueScreenState extends State<QueueScreen> {
           const SizedBox(height: AppSpacing.x2),
           Text(
             t.lastChecked(formatClock(t, _checkedAt)),
-            style: AppTypography.small(color: AppColors.ink500),
+            style: AppTypography.small(color: AppColors.onCardMuted),
           ),
         ],
         const SizedBox(height: AppSpacing.x6),

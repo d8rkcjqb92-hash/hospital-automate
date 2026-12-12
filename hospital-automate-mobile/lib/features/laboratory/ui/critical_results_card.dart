@@ -166,7 +166,7 @@ class _CriticalResultsCardState extends State<CriticalResultsCard> {
           if (test.doctorName != null)
             Text(
               t.labCriticalOrderedBy(test.doctorName!),
-              style: AppTypography.small(color: AppColors.ink500),
+              style: AppTypography.small(color: AppColors.onCardMuted),
             ),
           if (canAck) ...[
             const SizedBox(height: AppSpacing.x2),

@@ -9,8 +9,8 @@ import '../../core/theme/app_typography.dart';
 import 'brand_mark.dart';
 import 'nav_config.dart';
 
-/// Sidebar.jsx: brand row, grouped navigation and the sign-in footer, on
-/// `brand-950`. Used as the phone drawer, the tablet rail and the wide sidebar.
+/// Sidebar.jsx: brand row, grouped navigation and the sign-in footer, on the
+/// home page's teal, with each entry drawn as a card-style button. Used as the phone drawer, the tablet rail and the wide sidebar.
 class Sidebar extends StatelessWidget {
   const Sidebar({
     super.key,
@@ -42,6 +42,7 @@ class Sidebar extends StatelessWidget {
     final l10n = context.l10n;
     return Material(
       color: AppColors.sidebar,
+      shape: const Border(right: BorderSide(color: AppColors.sidebarEdge)),
       child: SafeArea(
         right: false,
         child: Column(
@@ -193,7 +194,7 @@ class _NavGroupSection extends StatelessWidget {
             ),
           for (final item in group.items)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.x0_5),
+              padding: const EdgeInsets.only(bottom: AppSpacing.x1_5),
               child: _NavTile(
                 item: item,
                 active: item.matches(location),
@@ -223,69 +224,53 @@ class _NavTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = item.label(context.l10n);
+    // Like the home page cards: teal fill with a cyan edge; the current page
+    // is a white pill, matching the selected filter chips.
     final tile = Material(
-      color: active ? AppColors.sidebarActiveFill : Colors.transparent,
-      borderRadius: AppRadii.button,
+      color: active ? AppColors.sidebarActiveFill : AppColors.sidebarTileFill,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadii.button,
+        side: BorderSide(
+          color: active
+              ? AppColors.sidebarActiveFill
+              : AppColors.sidebarTileEdge,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: AppRadii.button,
         hoverColor: const Color(0x0DFFFFFF),
         splashColor: const Color(0x14FFFFFF),
         child: ConstrainedBox(
-          // Taller than the web's py-2 row so each entry is a comfortable touch target.
+          // A comfortable touch target on phones.
           constraints: const BoxConstraints(minHeight: 44),
-          child: Stack(
-            children: [
-              if (active)
-                const Positioned(
-                  left: 0,
-                  top: 6,
-                  bottom: 6,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.sidebarActiveBar,
-                      borderRadius: BorderRadius.horizontal(
-                        right: Radius.circular(999),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: collapsed ? 0 : AppSpacing.x2,
+              vertical: AppSpacing.x1_5,
+            ),
+            child: Row(
+              mainAxisAlignment: collapsed
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.start,
+              children: [
+                _NavIcon(icon: item.icon, active: active),
+                if (!collapsed) ...[
+                  const SizedBox(width: AppSpacing.x2_5),
+                  Expanded(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.navItem(
+                        color: active
+                            ? AppColors.sidebarActiveText
+                            : AppColors.onCanvas,
                       ),
                     ),
-                    child: SizedBox(width: 3),
                   ),
-                ),
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: collapsed ? 0 : AppSpacing.x3,
-                  vertical: 12,
-                ),
-                child: Row(
-                  mainAxisAlignment: collapsed
-                      ? MainAxisAlignment.center
-                      : MainAxisAlignment.start,
-                  children: [
-                    Icon(
-                      item.icon,
-                      size: 18,
-                      color: active
-                          ? AppColors.sidebarActiveIcon
-                          : AppColors.sidebarIcon,
-                    ),
-                    if (!collapsed) ...[
-                      const SizedBox(width: AppSpacing.x3),
-                      Expanded(
-                        child: Text(
-                          label,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.navItem(
-                            color: active
-                                ? AppColors.sidebarActiveText
-                                : AppColors.sidebarText,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -296,6 +281,32 @@ class _NavTile extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: collapsed ? Tooltip(message: label, child: tile) : tile,
+    );
+  }
+}
+
+/// The icon in a small rounded well, like the home page's glass tiles.
+class _NavIcon extends StatelessWidget {
+  const _NavIcon({required this.icon, required this.active});
+
+  final IconData icon;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        color: active ? AppColors.brand50 : AppColors.sidebarIconWell,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        icon,
+        size: 16,
+        color: active ? AppColors.sidebarActiveIcon : AppColors.onCanvas,
+      ),
     );
   }
 }

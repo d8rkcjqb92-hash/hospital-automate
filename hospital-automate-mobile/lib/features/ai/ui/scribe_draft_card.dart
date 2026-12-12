@@ -328,7 +328,7 @@ class _SectionView extends StatelessWidget {
                 if (lines.isEmpty)
                   Text(
                     t.aiNotRecorded,
-                    style: AppTypography.body(color: AppColors.ink500)
+                    style: AppTypography.body(color: AppColors.onCardMuted)
                         .copyWith(fontStyle: FontStyle.italic),
                   )
                 else

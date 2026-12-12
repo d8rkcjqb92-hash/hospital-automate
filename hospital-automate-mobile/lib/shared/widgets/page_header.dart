@@ -36,10 +36,7 @@ class PageHeader extends StatelessWidget {
             ),
             if (description != null) ...[
               const SizedBox(height: AppSpacing.x1),
-              Text(
-                description!,
-                style: AppTypography.pageDescription(color: AppColors.ink500),
-              ),
+              Text(description!, style: AppTypography.pageDescription()),
             ],
           ],
         ),
@@ -70,14 +67,19 @@ class SectionHeading extends StatelessWidget {
           header: true,
           child: Text(
             title,
-            style: AppTypography.style(16, weight: FontWeight.w600, height: 24),
+            style: AppTypography.style(
+              16,
+              weight: FontWeight.w700,
+              height: 24,
+              color: AppColors.onCanvas,
+            ),
           ),
         ),
         if (description != null) ...[
           const SizedBox(height: AppSpacing.x1),
           Text(
             description!,
-            style: AppTypography.body(color: AppColors.ink500),
+            style: AppTypography.body(color: AppColors.onCanvasMuted),
           ),
         ],
       ],

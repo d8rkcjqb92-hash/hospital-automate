@@ -5,18 +5,25 @@ import 'package:hms_mobile/core/theme/app_theme.dart';
 import 'package:hms_mobile/core/theme/app_typography.dart';
 
 void main() {
-  test('colour tokens equal the web values in src/index.css', () {
-    expect(AppColors.brand600, const Color(0xFF186D79));
-    expect(AppColors.brand950, const Color(0xFF0B272D));
-    expect(AppColors.canvas, const Color(0xFFD6EAEB));
-    expect(AppColors.card, const Color(0xFF176E79), reason: '--card-surface');
-    expect(
-      AppColors.cardRaised,
-      const Color(0xFF105861),
-      reason: '--card-raised',
-    );
-    expect(AppColors.ink900, const Color(0xFF172029));
-  });
+  test(
+    'colour tokens equal the web values in src/index.css and the page CSS',
+    () {
+      expect(AppColors.brand600, const Color(0xFF186D79));
+      expect(AppColors.brand950, const Color(0xFF0B272D));
+      // Deep-teal page and cards: AppBackground.css (.hms-backdrop and
+      // .hms-page-dark) and GuestHome.css.
+      expect(AppColors.canvas, const Color(0xFF005455));
+      expect(AppColors.card, const Color(0xFF03656A), reason: '--card-surface');
+      expect(
+        AppColors.cardRaised,
+        const Color(0xFF02555A),
+        reason: '--card-raised',
+      );
+      expect(AppColors.glass, const Color(0xFF03646A), reason: '.guest-glass');
+      expect(AppColors.hero, const Color(0xFF004446), reason: '.guest-hero');
+      expect(AppColors.ink900, const Color(0xFF172029));
+    },
+  );
 
   test('teal-surface tints match the web color-mix() results', () {
     // color-mix(in srgb, #258893 32%, #0b3f46)

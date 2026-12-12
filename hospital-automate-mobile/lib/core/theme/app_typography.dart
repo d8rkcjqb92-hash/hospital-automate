@@ -37,7 +37,7 @@ abstract final class AppTypography {
   }
 
   /// PageHeader `h1`: 22px/32 semibold, tracking -0.01em.
-  static TextStyle pageTitle({Color color = AppColors.ink900}) => style(
+  static TextStyle pageTitle({Color color = AppColors.onCanvas}) => style(
     22,
     weight: FontWeight.w600,
     height: 32,
@@ -46,7 +46,7 @@ abstract final class AppTypography {
   );
 
   /// PageHeader description: 14px/24.
-  static TextStyle pageDescription({Color color = AppColors.ink500}) =>
+  static TextStyle pageDescription({Color color = AppColors.onCanvasMuted}) =>
       style(14, height: 24, color: color);
 
   /// CardHeader title: 15px/24 semibold.
