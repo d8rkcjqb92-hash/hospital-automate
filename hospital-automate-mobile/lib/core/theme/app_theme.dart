@@ -136,6 +136,7 @@ abstract final class AppTheme {
         contentTextStyle: AppTypography.body(color: Colors.white),
         shape: const RoundedRectangleBorder(borderRadius: AppRadii.card),
       ),
+      chipTheme: _chipTheme(),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.brand500,
       ),
@@ -146,6 +147,35 @@ abstract final class AppTheme {
         ),
         textStyle: AppTypography.caption(color: Colors.white),
       ),
+    );
+  }
+
+  /// Filter chips sit on the teal canvas or a teal card, so the unselected
+  /// chip is an outlined light-on-dark pill and the selected one is a white
+  /// pill with dark teal text (Material's default ink text was unreadable).
+  static ChipThemeData _chipTheme() {
+    bool isSelected(Set<WidgetState> states) =>
+        states.contains(WidgetState.selected);
+
+    return ChipThemeData(
+      color: WidgetStateProperty.resolveWith(
+        (states) => isSelected(states) ? AppColors.surface : Colors.transparent,
+      ),
+      labelStyle: AppTypography.small(weight: FontWeight.w500).copyWith(
+        color: WidgetStateColor.resolveWith(
+          (states) =>
+              isSelected(states) ? AppColors.brand800 : AppColors.onCanvas,
+        ),
+      ),
+      checkmarkColor: AppColors.brand800,
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => BorderSide(
+          color: isSelected(states)
+              ? AppColors.surface
+              : AppColors.onCardLineStrong,
+        ),
+      ),
+      iconTheme: const IconThemeData(color: AppColors.onCanvas, size: 16),
     );
   }
 

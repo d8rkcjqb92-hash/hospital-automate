@@ -39,9 +39,10 @@ abstract final class AppDimensions {
   static const double sidebarWidth = 256;
   static const double sidebarRailWidth = 72;
 
-  /// Mobile drawer: `w-[min(18rem,85vw)]`.
-  static const double drawerMaxWidth = 288;
-  static const double drawerViewportFraction = 0.85;
+  /// Mobile drawer: narrower than the web's `min(18rem,85vw)` so the page
+  /// stays visible beside it on a phone.
+  static const double drawerMaxWidth = 256;
+  static const double drawerViewportFraction = 0.72;
 
   /// Controls: `h-10` buttons and icon buttons, `h-8` small buttons.
   static const double control = 40;

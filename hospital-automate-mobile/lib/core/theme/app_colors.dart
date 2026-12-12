@@ -119,18 +119,22 @@ abstract final class AppColors {
   static const cardTintWarning = Color(0xFF475736);
   static const cardTintDanger = Color(0xFF494243);
 
-  // Sidebar (`bg-brand-950`) and its text.
-  static const sidebar = brand950;
-  static const sidebarText = ink300;
-  static const sidebarIcon = ink400;
-  static const sidebarActiveText = Color(0xFFFFFFFF);
-  static const sidebarActiveIcon = brand200;
-  static const sidebarActiveFill = Color(0x17FFFFFF); // white/[0.09]
-  static const sidebarActiveBar = brand300;
+  // Sidebar: the same teal as the home page canvas, with light text, so the
+  // drawer reads as part of the page instead of a near-black panel.
+  static const sidebar = canvasTop;
+  static const sidebarEdge = cardEdge;
+  static const sidebarText = onCanvasMuted;
+  static const sidebarIcon = onCardMuted;
+  static const sidebarActiveText = brand800;
+  static const sidebarActiveIcon = brand600;
+  static const sidebarActiveFill = surface;
+  static const sidebarTileFill = card;
+  static const sidebarTileEdge = cardEdge;
+  static const sidebarIconWell = glassIconWell;
   static const sidebarDivider = Color(0x1AFFFFFF); // white/10
-  static const sidebarGroupLabel = Color(0x80AFDDE0); // brand-200/50
+  static const sidebarGroupLabel = onCardMuted;
   static const sidebarSubtitle = Color(0xB3AFDDE0); // brand-200/70
-  static const sidebarFooterText = ink200;
+  static const sidebarFooterText = onCanvasMuted;
   static const brandMarkFill = Color(0x2646A5AE); // brand-400/15
   static const brandMarkRing = Color(0x4D7EC4CA); // brand-300/30
 
