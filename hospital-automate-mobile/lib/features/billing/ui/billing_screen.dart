@@ -182,7 +182,6 @@ class _BillingScreenState extends State<BillingScreen> {
       HmsSearchField(
         key: const Key('billing-search'),
         hint: t.billingSearchHint,
-        surface: HmsSurface.canvas,
         onChanged: (v) => setState(() => _search = v),
       ),
       const SizedBox(height: AppSpacing.x2),

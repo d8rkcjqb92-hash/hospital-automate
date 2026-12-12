@@ -45,7 +45,17 @@ class StatTile extends StatelessWidget {
                     style: AppTypography.small(weight: FontWeight.w500),
                   ),
                   const SizedBox(height: 2),
-                  Text(shown, style: AppTypography.statValue()),
+                  // A long amount (₹563.44) shrinks to fit one line rather
+                  // than breaking in the middle of the number.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      shown,
+                      maxLines: 1,
+                      style: AppTypography.statValue(),
+                    ),
+                  ),
                   if (hint != null) ...[
                     const SizedBox(height: 2),
                     Text(

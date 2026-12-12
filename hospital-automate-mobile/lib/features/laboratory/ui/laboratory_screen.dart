@@ -115,7 +115,6 @@ class _LaboratoryScreenState extends State<LaboratoryScreen> {
           key: const Key('lab-find-sample'),
           hint: t.labFindSampleHint,
           semanticLabel: t.labFindSample,
-          surface: HmsSurface.canvas,
           onChanged: (_) {},
           onSubmitted: _findSample,
         ),
@@ -169,7 +168,6 @@ class _LaboratoryScreenState extends State<LaboratoryScreen> {
         HmsSearchField(
           key: const Key('lab-search'),
           hint: t.labSearchHint,
-          surface: HmsSurface.canvas,
           onChanged: (value) => setState(() => _search = value),
         ),
         const SizedBox(height: AppSpacing.x3),

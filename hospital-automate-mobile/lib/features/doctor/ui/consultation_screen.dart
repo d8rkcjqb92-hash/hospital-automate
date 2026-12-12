@@ -78,11 +78,16 @@ class _ConsultationListScreenState extends State<ConsultationListScreen> {
               ? t.consultationIntro
               : t.consultationIntroHospital,
           actions: [
-            HmsButton(
-              label: t.refresh,
-              icon: LucideIcons.refreshCw,
-              variant: HmsButtonVariant.secondary,
-              onPressed: _loader.loading ? null : _loader.load,
+            // Rebuilt with the loader, so the button is enabled again once
+            // the first load finishes.
+            ListenableBuilder(
+              listenable: _loader,
+              builder: (context, _) => HmsButton(
+                label: t.refresh,
+                icon: LucideIcons.refreshCw,
+                variant: HmsButtonVariant.secondary,
+                onPressed: _loader.loading ? null : _loader.load,
+              ),
             ),
           ],
         ),
@@ -100,7 +105,6 @@ class _ConsultationListScreenState extends State<ConsultationListScreen> {
           key: const Key('visit-search'),
           hint: t.visitSearchHint,
           semanticLabel: t.visitSearchHint,
-          surface: HmsSurface.canvas,
           onChanged: (value) => setState(() => _query = value),
           onSubmitted: (_) {},
         ),

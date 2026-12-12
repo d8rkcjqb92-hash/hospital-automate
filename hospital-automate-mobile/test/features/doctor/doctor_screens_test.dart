@@ -9,6 +9,7 @@ import 'package:hms_mobile/features/doctor/data/doctor_models.dart';
 import 'package:hms_mobile/features/doctor/data/doctor_repository.dart';
 import 'package:hms_mobile/features/patient/data/appointment_models.dart';
 import 'package:hms_mobile/features/patient/data/record_models.dart';
+import 'package:hms_mobile/shared/widgets/hms_button.dart';
 
 import '../../support/test_app.dart';
 
@@ -460,6 +461,21 @@ void main() {
 
       expect(find.text('You cannot open this record'), findsOneWidget);
     });
+  });
+
+  testWidgets('Refresh is enabled again once the visit list has loaded', (
+    tester,
+  ) async {
+    await pumpDoctor(
+      tester,
+      '/consultation',
+      repository: FakeDoctorRepository(visitRows: const [openVisit]),
+    );
+
+    final refresh = tester.widget<HmsButton>(
+      find.ancestor(of: find.text('Refresh'), matching: find.byType(HmsButton)),
+    );
+    expect(refresh.onPressed, isNotNull);
   });
 
   group('consultation', () {
