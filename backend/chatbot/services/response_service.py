@@ -1,0 +1,261 @@
+"""
+Orchestrates the full chatbot response pipeline:
+  1. Classify intent
+  2. Fetch relevant DB context (hospital-scoped, patient-scoped)
+  3. Build system prompt with context + safety guardrails
+  4. Call LLM
+  5. Persist messages
+"""
+from __future__ import annotations
+
+import logging
+from typing import Optional
+
+from django.contrib.auth import get_user_model
+
+from chatbot.models import ChatConversation, ChatMessage
+from chatbot.services.data_service import (
+    get_hospital_context,
+    get_patient_appointments,
+    get_patient_billing,
+    get_patient_context,
+    get_doctors,
+    user_belongs_to_hospital,
+)
+from chatbot.services.intent_service import Intent, classify, extract_doctor_specialization
+from chatbot.services.llm_service import call_llm
+from users.permissions import get_linked_patient
+
+logger = logging.getLogger(__name__)
+User = get_user_model()
+
+_MEDICAL_GUARDRAIL = (
+    "I'm not able to provide medical diagnoses, treatment recommendations, or prescription advice. "
+    "Please consult one of our qualified doctors for medical guidance. "
+    "I can help you book an appointment with the right specialist if you'd like!"
+)
+
+_SYSTEM_PROMPT_TEMPLATE = """\
+You are a helpful AI assistant for {hospital_name}. You help patients and staff with:
+- Appointment booking, tracking, cancellation, and rescheduling
+- Finding available doctors and specialists
+- Hospital location, contact details, and department information
+- Patient profile and billing status
+- General hospital FAQs
+
+STRICT SAFETY RULES (you must follow these always):
+1. Never provide medical diagnoses, treatment plans, prescriptions, or clinical advice.
+2. Never reveal information about other patients.
+3. Never bypass the hospital's data isolation — answer only about {hospital_name}.
+4. When the user asks for medical advice, politely redirect them to book a doctor consultation.
+5. Keep replies concise and friendly (2–4 sentences unless more detail is explicitly requested).
+
+HOSPITAL CONTEXT:
+Name: {hospital_name}
+Address: {hospital_address}
+Phone: {hospital_phone}
+Departments: {departments}
+
+{patient_section}
+
+{appointments_section}
+
+{doctors_section}
+
+{billing_section}
+
+Respond in the same language the user writes in. Be warm, professional, and helpful.
+"""
+
+
+def _format_appointments(appointments: list) -> str:
+    if not appointments:
+        return ""
+    lines = ["PATIENT APPOINTMENTS:"]
+    for a in appointments:
+        lines.append(f"  - {a.date} {a.time} | Dr. {a.doctor_name} ({a.specialization}) | Status: {a.status}")
+    return "\n".join(lines)
+
+
+def _format_doctors(doctors: list) -> str:
+    if not doctors:
+        return ""
+    lines = ["AVAILABLE DOCTORS:"]
+    for d in doctors:
+        avail = f" | Availability: {d.availability}" if d.availability else ""
+        lines.append(f"  - Dr. {d.name} ({d.specialization}) | Dept: {d.department}{avail}")
+    return "\n".join(lines)
+
+
+def _format_billing(invoices: list) -> str:
+    if not invoices:
+        return ""
+    lines = ["RECENT INVOICES:"]
+    for inv in invoices:
+        lines.append(f"  - Invoice #{inv.invoice_number} | Total: {inv.total} | Status: {inv.status}")
+    return "\n".join(lines)
+
+
+def _build_system_prompt(
+    hospital_id: int,
+    user: User,
+    intent: str,
+) -> str:
+    hosp = get_hospital_context(hospital_id)
+    hospital_name = hosp.name if hosp else f"Hospital #{hospital_id}"
+    hospital_address = f"{hosp.address}, {hosp.city}, {hosp.state}" if hosp and hosp.city else (hosp.address if hosp else "")
+    hospital_phone = hosp.phone if hosp else ""
+    departments = ", ".join(hosp.departments) if hosp and hosp.departments else "various departments"
+
+    patient = get_patient_context(user, hospital_id)
+    patient_section = ""
+    if patient:
+        patient_section = (
+            f"PATIENT PROFILE:\n  Name: {patient.name}\n  UHID: {patient.uhid}"
+        )
+
+    appointments_section = ""
+    billing_section = ""
+    if patient and intent in (
+        Intent.CHECK_APPOINTMENT,
+        Intent.CANCEL_APPOINTMENT,
+        Intent.RESCHEDULE_APPOINTMENT,
+        Intent.BOOK_APPOINTMENT,
+        Intent.PATIENT_PROFILE,
+    ):
+        appointments = get_patient_appointments(user, hospital_id, upcoming_only=True)
+        appointments_section = _format_appointments(appointments)
+
+    if patient and intent == Intent.BILLING_STATUS:
+        invoices = get_patient_billing(user, hospital_id)
+        billing_section = _format_billing(invoices)
+
+    doctors_section = ""
+    if intent in (Intent.FIND_DOCTOR, Intent.DOCTOR_AVAILABILITY, Intent.BOOK_APPOINTMENT):
+        # Will be populated after specialization extraction
+        pass
+
+    return _SYSTEM_PROMPT_TEMPLATE.format(
+        hospital_name=hospital_name,
+        hospital_address=hospital_address,
+        hospital_phone=hospital_phone,
+        departments=departments,
+        patient_section=patient_section,
+        appointments_section=appointments_section,
+        doctors_section=doctors_section,
+        billing_section=billing_section,
+    ).strip()
+
+
+def _get_or_create_conversation(
+    user: User,
+    hospital_id: int,
+    conversation_id: Optional[str],
+) -> ChatConversation:
+    if conversation_id:
+        try:
+            return ChatConversation.objects.get(
+                id=conversation_id,
+                user=user,
+                hospital_id=hospital_id,
+                is_active=True,
+            )
+        except ChatConversation.DoesNotExist:
+            pass
+    return ChatConversation.objects.create(user=user, hospital_id=hospital_id)
+
+
+def _load_history(conversation: ChatConversation) -> list[dict]:
+    """Return the last 20 messages as OpenAI-style role/content dicts."""
+    msgs = conversation.messages.order_by("-created_at")[:20]
+    return [{"role": m.role, "content": m.content} for m in reversed(msgs)]
+
+
+def generate_reply(
+    user: User,
+    hospital_id: int,
+    user_message: str,
+    conversation_id: Optional[str] = None,
+) -> dict:
+    """
+    Full pipeline: classify → fetch context → prompt → LLM → persist → return.
+    Returns a dict with keys: reply, conversation_id, intent.
+    """
+    # Verify hospital access
+    if not user_belongs_to_hospital(user, hospital_id):
+        return {
+            "reply": "I'm sorry, I couldn't verify your hospital access. Please contact support.",
+            "conversation_id": None,
+            "intent": Intent.UNKNOWN,
+        }
+
+    classification = classify(user_message)
+    intent = classification.intent
+
+    # Medical safety guardrail — no LLM call needed
+    if intent == Intent.MEDICAL_ADVICE:
+        conversation = _get_or_create_conversation(user, hospital_id, conversation_id)
+        _persist_turn(conversation, user_message, _MEDICAL_GUARDRAIL, intent, provider="guardrail")
+        return {
+            "reply": _MEDICAL_GUARDRAIL,
+            "conversation_id": str(conversation.id),
+            "intent": intent,
+        }
+
+    conversation = _get_or_create_conversation(user, hospital_id, conversation_id)
+    history = _load_history(conversation)
+
+    # Build system prompt, potentially enriching doctors section now
+    system_prompt = _build_system_prompt(hospital_id, user, intent)
+
+    # Inject doctor listing into system prompt if relevant
+    if intent in (Intent.FIND_DOCTOR, Intent.DOCTOR_AVAILABILITY, Intent.BOOK_APPOINTMENT):
+        spec = extract_doctor_specialization(user_message)
+        doctors = get_doctors(hospital_id, specialization_filter=spec, available_only=(intent == Intent.DOCTOR_AVAILABILITY))
+        doctors_section = _format_doctors(doctors)
+        if doctors_section:
+            system_prompt = system_prompt + "\n\n" + doctors_section
+
+    llm_reply = call_llm(system_prompt, history, user_message)
+    _persist_turn(
+        conversation,
+        user_message,
+        llm_reply.text,
+        intent,
+        provider=llm_reply.provider,
+        model=llm_reply.model,
+        latency_ms=llm_reply.latency_ms,
+    )
+
+    return {
+        "reply": llm_reply.text,
+        "conversation_id": str(conversation.id),
+        "intent": intent,
+    }
+
+
+def _persist_turn(
+    conversation: ChatConversation,
+    user_message: str,
+    assistant_reply: str,
+    intent: str,
+    provider: str = "",
+    model: str = "",
+    latency_ms: int = 0,
+) -> None:
+    ChatMessage.objects.create(
+        conversation=conversation,
+        role=ChatMessage.Role.USER,
+        content=user_message,
+        intent=intent,
+    )
+    ChatMessage.objects.create(
+        conversation=conversation,
+        role=ChatMessage.Role.ASSISTANT,
+        content=assistant_reply,
+        provider=provider,
+        provider_model=model,
+        latency_ms=latency_ms or None,
+    )
+    # Keep updated_at current so conversations sort by recent activity.
+    conversation.save(update_fields=["updated_at"])

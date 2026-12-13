@@ -8,6 +8,7 @@ import ErrorBoundary from "../components/ErrorBoundary.jsx"
 import { useSidebar } from "../assets/context/SidebarContext.jsx"
 import { useLanguage } from "../assets/context/LanguageContext.jsx"
 import { findNavItem } from "../config/navigation.js"
+import HospitalChatbot from "../components/chatbot/HospitalChatbot.jsx"
 
 function Layout() {
   const { isSidebarOpen } = useSidebar()
@@ -46,6 +47,7 @@ function Layout() {
           </div>
         </main>
       </div>
+      <HospitalChatbot />
     </div>
   )
 }

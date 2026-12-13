@@ -116,6 +116,9 @@ api_patterns = [
 
     # Support services: OT, ambulance, mortuary, CSSD, laundry, leave, feedback, templates
     path("services/", include("hospital_services.urls")),
+
+    # AI Chatbot
+    path("chatbot/", include("chatbot.urls")),
 ]
 
 urlpatterns = [

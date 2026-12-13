@@ -9,6 +9,7 @@ import { ACTIVE_TILE, BrandMark, SIDEBAR_SURFACE } from "../components/Sidebar.j
 import { PageLoading } from "../components/LoadingSpinner.jsx"
 import ErrorBoundary from "../components/ErrorBoundary.jsx"
 import { HeaderActions } from "../components/HeaderMenus.jsx"
+import HospitalChatbot from "../components/chatbot/HospitalChatbot.jsx"
 
 // Same colourful 3D-style emoji icons as the staff sidebar.
 const patientRoutes = [
@@ -163,6 +164,7 @@ export default function PatientLayout() {
           </ErrorBoundary>
         </div>
       </main>
+      <HospitalChatbot />
     </div>
   )
 }

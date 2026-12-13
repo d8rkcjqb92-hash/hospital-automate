@@ -81,6 +81,9 @@ INSTALLED_APPS = [
 
     # Clinical terminology (ICD-10 search)
     "terminology",
+
+    # AI Chatbot
+    "chatbot",
 ]
 
 # ============================================================
