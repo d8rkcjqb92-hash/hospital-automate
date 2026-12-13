@@ -21,6 +21,8 @@ User = get_user_model()
 _MAX_APPOINTMENTS = 5
 _MAX_DOCTORS = 10
 _MAX_INVOICES = 3
+_MAX_PRESCRIPTIONS = 5
+_MAX_LAB_REPORTS = 5
 
 
 @dataclass
@@ -71,6 +73,39 @@ class InvoiceContext:
     invoice_number: str
     total: str
     status: str
+
+
+@dataclass
+class PrescriptionItemContext:
+    name: str
+    dosage: str = ""
+    frequency: str = ""
+    instructions: str = ""
+
+
+@dataclass
+class PrescriptionContext:
+    id: int
+    date: str
+    status: str
+    doctor_name: str = ""
+    items: list[PrescriptionItemContext] = field(default_factory=list)
+
+
+@dataclass
+class LabReportContext:
+    id: int
+    test_name: str
+    test_date: str
+    status: str
+    result: str = ""
+
+
+@dataclass
+class StaffContext:
+    name: str
+    role: str
+    department: str = ""
 
 
 def _safe_str(value: Any, default: str = "") -> str:
@@ -230,3 +265,87 @@ def user_belongs_to_hospital(user: User, hospital_id: int) -> bool:
     # staff check
     allowed_ids = get_user_hospital_ids(user)
     return hospital_id in allowed_ids
+
+
+def get_patient_prescriptions(user: User, hospital_id: int) -> list[PrescriptionContext]:
+    """Return a patient's recent prescriptions with their items, hospital-scoped."""
+    try:
+        patient = get_linked_patient(user)
+        if patient is None:
+            return []
+        from clinical.models import Prescription, PrescriptionItem
+        results = []
+        for rx in (
+            Prescription.objects.filter(patient=patient, hospital_id=hospital_id)
+            .select_related("doctor")
+            .order_by("-created_at")[:_MAX_PRESCRIPTIONS]
+        ):
+            doc = rx.doctor
+            items = []
+            for item in PrescriptionItem.objects.filter(prescription=rx):
+                items.append(PrescriptionItemContext(
+                    name=_safe_str(item.name),
+                    dosage=_safe_str(getattr(item, "dosage", "")),
+                    frequency=_safe_str(getattr(item, "frequency", "")),
+                    instructions=_safe_str(getattr(item, "instructions", "")),
+                ))
+            results.append(PrescriptionContext(
+                id=rx.pk,
+                date=str(rx.created_at.date()) if hasattr(rx, "created_at") else "",
+                status=_safe_str(getattr(rx, "status", "")),
+                doctor_name=_safe_str(getattr(doc, "name", "")) if doc else "",
+                items=items,
+            ))
+        return results
+    except Exception:
+        logger.exception("get_patient_prescriptions failed for user %s", user.pk)
+        return []
+
+
+def get_patient_lab_reports(user: User, hospital_id: int) -> list[LabReportContext]:
+    """Return a patient's recent lab tests and results, hospital-scoped."""
+    try:
+        patient = get_linked_patient(user)
+        if patient is None:
+            return []
+        from laboratory.models import LabTest
+        results = []
+        for test in (
+            LabTest.objects.filter(patient=patient, hospital_id=hospital_id)
+            .order_by("-test_date")[:_MAX_LAB_REPORTS]
+        ):
+            results.append(LabReportContext(
+                id=test.pk,
+                test_name=_safe_str(test.name),
+                test_date=str(test.test_date) if test.test_date else "",
+                status=_safe_str(test.status),
+                result=_safe_str(getattr(test, "result", "")),
+            ))
+        return results
+    except Exception:
+        logger.exception("get_patient_lab_reports failed for user %s", user.pk)
+        return []
+
+
+def get_staff_context(user: User, hospital_id: int) -> Optional[StaffContext]:
+    """Return staff profile info if user is a staff member at hospital_id."""
+    try:
+        from users.models import StaffProfile, StaffHospitalMembership
+        profile = getattr(user, "staff_profile", None)
+        if profile is None:
+            profile = StaffProfile.objects.filter(user=user).first()
+        if profile is None:
+            return None
+        membership = StaffHospitalMembership.objects.filter(
+            staff=profile, hospital_id=hospital_id, is_active=True
+        ).first()
+        if membership is None:
+            return None
+        return StaffContext(
+            name=_safe_str(getattr(user, "get_full_name", lambda: "")() or getattr(user, "username", "")),
+            role=_safe_str(getattr(profile, "role", "")),
+            department=_safe_str(getattr(profile, "department", "")),
+        )
+    except Exception:
+        logger.exception("get_staff_context failed for user %s", user.pk)
+        return None

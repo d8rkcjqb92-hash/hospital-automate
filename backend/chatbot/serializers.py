@@ -13,6 +13,9 @@ class ChatReplySerializer(serializers.Serializer):
     reply = serializers.CharField()
     conversation_id = serializers.CharField(allow_null=True)
     intent = serializers.CharField()
+    suggested_questions = serializers.ListField(
+        child=serializers.CharField(), required=False, default=list
+    )
 
 
 class ChatMessageSerializer(serializers.ModelSerializer):

@@ -18,6 +18,8 @@ class Intent:
     HOSPITAL_LOCATION = "HOSPITAL_LOCATION"
     PATIENT_PROFILE = "PATIENT_PROFILE"
     BILLING_STATUS = "BILLING_STATUS"
+    PRESCRIPTION_HISTORY = "PRESCRIPTION_HISTORY"
+    LAB_RESULTS = "LAB_RESULTS"
     MEDICAL_ADVICE = "MEDICAL_ADVICE"  # guardrail fires for this
     HOSPITAL_FAQ = "HOSPITAL_FAQ"
     UNKNOWN = "UNKNOWN"
@@ -26,7 +28,11 @@ class Intent:
 # (pattern, intent) evaluated in priority order.
 # Use prefix patterns (no trailing \b) so "diagnose", "symptoms", "doctors" etc. all match.
 _RULES: list[tuple[re.Pattern, str]] = [
-    # medical safety — highest priority so it fires before appointment checks
+    # Prescription/lab record retrieval — before MEDICAL_ADVICE so "my prescriptions" / "my lab
+    # reports" are classified as data requests, not medical advice requests.
+    (re.compile(r"\b(my\s+prescription|show\s+prescription|list\s+prescription|prescription\s+history|medicines?\s+prescribed|my\s+medicines?|dispensed\s+medicine|my\s+tablets?|my\s+capsule)", re.I), Intent.PRESCRIPTION_HISTORY),
+    (re.compile(r"\b(my\s+lab\s+(?:report|result|test)|show\s+(?:my\s+)?lab|blood\s+test\s+result|pathology\s+report|lab\s+work\s+result)", re.I), Intent.LAB_RESULTS),
+    # medical safety — fires after specific prescription/lab retrieval patterns above
     (re.compile(r"\b(diagnos|prescri|medic(?:in|at)|drug|dosag|symptom|treatment|cure|surg|prescription|diagnosis)", re.I), Intent.MEDICAL_ADVICE),
     # greetings
     (re.compile(r"^\s*(hi|hello|hey|good\s+(?:morning|afternoon|evening)|namaste|hola)\b", re.I), Intent.GENERAL_GREETING),

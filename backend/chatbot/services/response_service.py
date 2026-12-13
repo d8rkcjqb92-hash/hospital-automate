@@ -19,6 +19,9 @@ from chatbot.services.data_service import (
     get_patient_appointments,
     get_patient_billing,
     get_patient_context,
+    get_patient_prescriptions,
+    get_patient_lab_reports,
+    get_staff_context,
     get_doctors,
     user_belongs_to_hospital,
 )
@@ -40,7 +43,7 @@ You are a helpful AI assistant for {hospital_name}. You help patients and staff 
 - Appointment booking, tracking, cancellation, and rescheduling
 - Finding available doctors and specialists
 - Hospital location, contact details, and department information
-- Patient profile and billing status
+- Patient profile, billing status, prescriptions, and lab reports
 - General hospital FAQs
 
 STRICT SAFETY RULES (you must follow these always):
@@ -56,13 +59,17 @@ Address: {hospital_address}
 Phone: {hospital_phone}
 Departments: {departments}
 
-{patient_section}
+{staff_section}{patient_section}
 
 {appointments_section}
 
 {doctors_section}
 
 {billing_section}
+
+{prescriptions_section}
+
+{lab_section}
 
 Respond in the same language the user writes in. Be warm, professional, and helpful.
 """
@@ -96,6 +103,31 @@ def _format_billing(invoices: list) -> str:
     return "\n".join(lines)
 
 
+def _format_prescriptions(prescriptions: list) -> str:
+    if not prescriptions:
+        return ""
+    lines = ["RECENT PRESCRIPTIONS:"]
+    for rx in prescriptions:
+        doc_info = f" | Dr. {rx.doctor_name}" if rx.doctor_name else ""
+        lines.append(f"  - {rx.date}{doc_info} | Status: {rx.status}")
+        for item in rx.items:
+            detail = f"{item.dosage}" if item.dosage else ""
+            if item.frequency:
+                detail = f"{detail}, {item.frequency}" if detail else item.frequency
+            lines.append(f"      • {item.name}" + (f" ({detail})" if detail else ""))
+    return "\n".join(lines)
+
+
+def _format_lab_reports(reports: list) -> str:
+    if not reports:
+        return ""
+    lines = ["RECENT LAB REPORTS:"]
+    for rep in reports:
+        result_info = f" | Result: {rep.result}" if rep.result else ""
+        lines.append(f"  - {rep.test_name} | Date: {rep.test_date} | Status: {rep.status}{result_info}")
+    return "\n".join(lines)
+
+
 def _build_system_prompt(
     hospital_id: int,
     user: User,
@@ -107,6 +139,12 @@ def _build_system_prompt(
     hospital_phone = hosp.phone if hosp else ""
     departments = ", ".join(hosp.departments) if hosp and hosp.departments else "various departments"
 
+    # Staff context (injected when user is a staff member, not a patient)
+    staff_section = ""
+    staff = get_staff_context(user, hospital_id)
+    if staff:
+        staff_section = f"STAFF MEMBER: {staff.name} | Role: {staff.role}\n\n"
+
     patient = get_patient_context(user, hospital_id)
     patient_section = ""
     if patient:
@@ -116,6 +154,9 @@ def _build_system_prompt(
 
     appointments_section = ""
     billing_section = ""
+    prescriptions_section = ""
+    lab_section = ""
+
     if patient and intent in (
         Intent.CHECK_APPOINTMENT,
         Intent.CANCEL_APPOINTMENT,
@@ -130,20 +171,29 @@ def _build_system_prompt(
         invoices = get_patient_billing(user, hospital_id)
         billing_section = _format_billing(invoices)
 
+    if patient and intent in (Intent.PRESCRIPTION_HISTORY, Intent.PATIENT_PROFILE):
+        prescriptions = get_patient_prescriptions(user, hospital_id)
+        prescriptions_section = _format_prescriptions(prescriptions)
+
+    if patient and intent in (Intent.LAB_RESULTS, Intent.PATIENT_PROFILE):
+        lab_reports = get_patient_lab_reports(user, hospital_id)
+        lab_section = _format_lab_reports(lab_reports)
+
+    # doctors_section placeholder — populated later in generate_reply
     doctors_section = ""
-    if intent in (Intent.FIND_DOCTOR, Intent.DOCTOR_AVAILABILITY, Intent.BOOK_APPOINTMENT):
-        # Will be populated after specialization extraction
-        pass
 
     return _SYSTEM_PROMPT_TEMPLATE.format(
         hospital_name=hospital_name,
         hospital_address=hospital_address,
         hospital_phone=hospital_phone,
         departments=departments,
+        staff_section=staff_section,
         patient_section=patient_section,
         appointments_section=appointments_section,
         doctors_section=doctors_section,
         billing_section=billing_section,
+        prescriptions_section=prescriptions_section,
+        lab_section=lab_section,
     ).strip()
 
 
@@ -187,6 +237,7 @@ def generate_reply(
             "reply": "I'm sorry, I couldn't verify your hospital access. Please contact support.",
             "conversation_id": None,
             "intent": Intent.UNKNOWN,
+            "suggested_questions": [],
         }
 
     classification = classify(user_message)
@@ -200,6 +251,11 @@ def generate_reply(
             "reply": _MEDICAL_GUARDRAIL,
             "conversation_id": str(conversation.id),
             "intent": intent,
+            "suggested_questions": [
+                "Book an appointment with a doctor",
+                "Show me available doctors",
+                "What are my upcoming appointments?",
+            ],
         }
 
     conversation = _get_or_create_conversation(user, hospital_id, conversation_id)
@@ -231,7 +287,75 @@ def generate_reply(
         "reply": llm_reply.text,
         "conversation_id": str(conversation.id),
         "intent": intent,
+        "suggested_questions": _suggest_follow_ups(intent),
     }
+
+
+_FOLLOW_UP_MAP: dict[str, list[str]] = {
+    Intent.GENERAL_GREETING: [
+        "Book an appointment",
+        "Show my upcoming appointments",
+        "Show available doctors",
+        "What is my latest bill?",
+    ],
+    Intent.BOOK_APPOINTMENT: [
+        "Show available slots",
+        "What are my upcoming appointments?",
+        "Show doctors by specialization",
+    ],
+    Intent.CHECK_APPOINTMENT: [
+        "Cancel an appointment",
+        "Reschedule my appointment",
+        "Book a new appointment",
+    ],
+    Intent.CANCEL_APPOINTMENT: [
+        "Book a new appointment",
+        "Show upcoming appointments",
+    ],
+    Intent.RESCHEDULE_APPOINTMENT: [
+        "Show available slots",
+        "What are my upcoming appointments?",
+    ],
+    Intent.FIND_DOCTOR: [
+        "Book an appointment with this doctor",
+        "Show available slots",
+        "Find a doctor by specialization",
+    ],
+    Intent.DOCTOR_AVAILABILITY: [
+        "Book an appointment",
+        "Show all available doctors",
+    ],
+    Intent.BILLING_STATUS: [
+        "Show my prescriptions",
+        "Show my lab reports",
+        "What are my upcoming appointments?",
+    ],
+    Intent.PRESCRIPTION_HISTORY: [
+        "Show my lab reports",
+        "What are my upcoming appointments?",
+        "What is my outstanding bill?",
+    ],
+    Intent.LAB_RESULTS: [
+        "Show my prescriptions",
+        "What are my upcoming appointments?",
+        "What is my outstanding bill?",
+    ],
+    Intent.PATIENT_PROFILE: [
+        "Show my upcoming appointments",
+        "Show my bills",
+        "Show my prescriptions",
+        "Show my lab reports",
+    ],
+    Intent.HOSPITAL_LOCATION: [
+        "What departments does the hospital have?",
+        "Show available doctors",
+        "Book an appointment",
+    ],
+}
+
+
+def _suggest_follow_ups(intent: str) -> list[str]:
+    return _FOLLOW_UP_MAP.get(intent, ["Book an appointment", "Show available doctors"])
 
 
 def _persist_turn(

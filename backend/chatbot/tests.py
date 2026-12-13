@@ -255,6 +255,184 @@ class TestConversationHistory(TestCase):
 
 
 # ---------------------------------------------------------------------------
+# New intent classification tests (prescriptions + lab)
+# ---------------------------------------------------------------------------
+
+class TestNewIntentClassification(TestCase):
+    def _classify(self, text: str) -> str:
+        from chatbot.services.intent_service import classify
+        return classify(text).intent
+
+    def test_prescription_history_intent(self):
+        self.assertEqual(self._classify("Show my prescriptions"), "PRESCRIPTION_HISTORY")
+        self.assertEqual(self._classify("Show my prescription history"), "PRESCRIPTION_HISTORY")
+        self.assertEqual(self._classify("List my tablets"), "PRESCRIPTION_HISTORY")
+
+    def test_lab_results_intent(self):
+        self.assertEqual(self._classify("Show my lab reports"), "LAB_RESULTS")
+        self.assertEqual(self._classify("What are my blood test results?"), "LAB_RESULTS")
+        self.assertEqual(self._classify("Show my lab test results"), "LAB_RESULTS")
+
+    def test_prescription_does_not_trigger_medical_advice(self):
+        # "prescription" in context of "my prescriptions" should be PRESCRIPTION_HISTORY,
+        # but "what prescription should I take" triggers MEDICAL_ADVICE first (higher priority)
+        result = self._classify("What prescription should I take for fever?")
+        self.assertEqual(result, "MEDICAL_ADVICE")
+
+    def test_lab_results_does_not_trigger_medical_advice(self):
+        result = self._classify("Show my lab report results")
+        self.assertEqual(result, "LAB_RESULTS")
+
+
+# ---------------------------------------------------------------------------
+# Data service unit tests (prescriptions + lab)
+# ---------------------------------------------------------------------------
+
+class TestPrescriptionDataService(TestCase):
+    def setUp(self):
+        self.hospital = _make_hospital()
+        self.user, self.patient = _make_patient_user(self.hospital)
+
+    def test_returns_empty_for_non_patient_user(self):
+        staff = _make_staff_user(self.hospital)
+        from chatbot.services.data_service import get_patient_prescriptions
+        result = get_patient_prescriptions(staff, self.hospital.pk)
+        self.assertEqual(result, [])
+
+    def test_returns_empty_when_no_prescriptions(self):
+        from chatbot.services.data_service import get_patient_prescriptions
+        result = get_patient_prescriptions(self.user, self.hospital.pk)
+        self.assertEqual(result, [])
+
+    def test_hospital_isolation(self):
+        other_hospital = _make_hospital("Other Hospital")
+        from chatbot.services.data_service import get_patient_prescriptions
+        result = get_patient_prescriptions(self.user, other_hospital.pk)
+        self.assertEqual(result, [])
+
+
+class TestLabReportDataService(TestCase):
+    def setUp(self):
+        self.hospital = _make_hospital()
+        self.user, self.patient = _make_patient_user(self.hospital)
+
+    def test_returns_empty_for_non_patient_user(self):
+        staff = _make_staff_user(self.hospital)
+        from chatbot.services.data_service import get_patient_lab_reports
+        result = get_patient_lab_reports(staff, self.hospital.pk)
+        self.assertEqual(result, [])
+
+    def test_returns_empty_when_no_lab_tests(self):
+        from chatbot.services.data_service import get_patient_lab_reports
+        result = get_patient_lab_reports(self.user, self.hospital.pk)
+        self.assertEqual(result, [])
+
+    def test_hospital_isolation(self):
+        other_hospital = _make_hospital("Other Hospital")
+        from chatbot.services.data_service import get_patient_lab_reports
+        result = get_patient_lab_reports(self.user, other_hospital.pk)
+        self.assertEqual(result, [])
+
+
+# ---------------------------------------------------------------------------
+# End-to-end chat tests for new intents
+# ---------------------------------------------------------------------------
+
+class TestPrescriptionAndLabChatIntents(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.hospital = _make_hospital()
+        self.user, _ = _make_patient_user(self.hospital)
+        self.client.force_authenticate(user=self.user)
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_prescription_intent_returns_correct_intent(self, mock_llm):
+        from chatbot.services.llm_service import LLMReply
+        mock_llm.return_value = LLMReply(text="Here are your prescriptions.", provider="mock", model="mock")
+        resp = self.client.post(
+            CHAT_URL,
+            {"message": "Show my prescriptions", "hospital_id": self.hospital.pk},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["intent"], "PRESCRIPTION_HISTORY")
+        self.assertIn("suggested_questions", data)
+        self.assertIsInstance(data["suggested_questions"], list)
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_lab_results_intent_returns_correct_intent(self, mock_llm):
+        from chatbot.services.llm_service import LLMReply
+        mock_llm.return_value = LLMReply(text="Here are your lab results.", provider="mock", model="mock")
+        resp = self.client.post(
+            CHAT_URL,
+            {"message": "Show my lab reports", "hospital_id": self.hospital.pk},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["intent"], "LAB_RESULTS")
+        self.assertIn("suggested_questions", data)
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_suggested_questions_in_all_replies(self, mock_llm):
+        from chatbot.services.llm_service import LLMReply
+        mock_llm.return_value = LLMReply(text="Hello!", provider="mock", model="mock")
+        resp = self.client.post(
+            CHAT_URL,
+            {"message": "Hello", "hospital_id": self.hospital.pk},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertIn("suggested_questions", data)
+        self.assertIsInstance(data["suggested_questions"], list)
+        self.assertGreater(len(data["suggested_questions"]), 0)
+
+    def test_medical_advice_guardrail_includes_suggested_questions(self):
+        resp = self.client.post(
+            CHAT_URL,
+            {"message": "What medication should I take for headache?", "hospital_id": self.hospital.pk},
+            format="json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["intent"], "MEDICAL_ADVICE")
+        self.assertIn("suggested_questions", data)
+        self.assertGreater(len(data["suggested_questions"]), 0)
+
+
+# ---------------------------------------------------------------------------
+# Staff context test
+# ---------------------------------------------------------------------------
+
+class TestStaffContextDataService(TestCase):
+    def setUp(self):
+        self.hospital = _make_hospital()
+        self.staff_user = _make_staff_user(self.hospital, role="Doctor")
+
+    def test_staff_context_returned_for_staff_user(self):
+        from chatbot.services.data_service import get_staff_context
+        ctx = get_staff_context(self.staff_user, self.hospital.pk)
+        self.assertIsNotNone(ctx)
+        self.assertEqual(ctx.role, "Doctor")
+
+    def test_staff_context_none_for_patient(self):
+        _, patient_user = _make_patient_user(self.hospital), _make_hospital()
+        # Use a fresh patient user with no staff profile
+        user2, _ = _make_patient_user(self.hospital)
+        from chatbot.services.data_service import get_staff_context
+        ctx = get_staff_context(user2, self.hospital.pk)
+        self.assertIsNone(ctx)
+
+    def test_staff_context_none_for_other_hospital(self):
+        other = _make_hospital("Other")
+        from chatbot.services.data_service import get_staff_context
+        ctx = get_staff_context(self.staff_user, other.pk)
+        self.assertIsNone(ctx)
+
+
+# ---------------------------------------------------------------------------
 # Mock LLM response test
 # ---------------------------------------------------------------------------
 
