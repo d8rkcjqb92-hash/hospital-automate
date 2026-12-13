@@ -10,6 +10,7 @@ on:
     branches: [master, main, develop]
   pull_request:
     branches: [master, main, develop]
+  workflow_dispatch:
   workflow_call:
 
 # Least privilege; security-scan adds the one write scope it needs.

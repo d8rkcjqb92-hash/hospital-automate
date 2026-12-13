@@ -26,7 +26,7 @@ const _kBrand700 = Color(0xFF155964);
 const _kBrand600 = Color(0xFF186D79);
 const _kBrand500 = Color(0xFF258893);
 const _kBrand300 = Color(0xFF7EC4CA);
-const _kOnline   = Color(0xFF2F9A5C);
+const _kOnline = Color(0xFF2F9A5C);
 
 const _kSuggestions = [
   'Show my upcoming appointments.',
@@ -63,11 +63,13 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
   @override
   void initState() {
     super.initState();
-    _dio = Dio(BaseOptions(
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 30),
-      headers: {'Content-Type': 'application/json'},
-    ));
+    _dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 30),
+        headers: {'Content-Type': 'application/json'},
+      ),
+    );
   }
 
   @override
@@ -99,7 +101,9 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
 
   void _addUserMessage(String text) {
     setState(() {
-      _messages.add(_ChatMessage(role: _Role.user, text: text, time: DateTime.now()));
+      _messages.add(
+        _ChatMessage(role: _Role.user, text: text, time: DateTime.now()),
+      );
       _showSuggestions = false;
     });
     _scrollToBottom();
@@ -108,7 +112,9 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
   void _addAssistantMessage(String text) {
     if (!mounted) return;
     setState(() {
-      _messages.add(_ChatMessage(role: _Role.assistant, text: text, time: DateTime.now()));
+      _messages.add(
+        _ChatMessage(role: _Role.assistant, text: text, time: DateTime.now()),
+      );
     });
     _scrollToBottom();
   }
@@ -193,8 +199,8 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
           ),
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           border: Border(
-            top:   BorderSide(color: Color(0x26AFDDE0)),
-            left:  BorderSide(color: Color(0x26AFDDE0)),
+            top: BorderSide(color: Color(0x26AFDDE0)),
+            left: BorderSide(color: Color(0x26AFDDE0)),
             right: BorderSide(color: Color(0x26AFDDE0)),
           ),
         ),
@@ -256,7 +262,7 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
               ),
               Positioned(
                 bottom: 0,
-                right:  0,
+                right: 0,
                 child: Container(
                   width: 12,
                   height: 12,
@@ -353,7 +359,12 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
             spacing: 6,
             runSpacing: 6,
             children: _kSuggestions
-                .map((s) => _SuggestionChip(text: s, onTap: () => _handleSuggestion(s)))
+                .map(
+                  (s) => _SuggestionChip(
+                    text: s,
+                    onTap: () => _handleSuggestion(s),
+                  ),
+                )
                 .toList(),
           ),
         ],
@@ -384,14 +395,21 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
                 ),
                 filled: true,
                 fillColor: Colors.white.withValues(alpha: 0.10),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide(color: _kBrand700.withValues(alpha: 0.5)),
+                  borderSide: BorderSide(
+                    color: _kBrand700.withValues(alpha: 0.5),
+                  ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide(color: _kBrand700.withValues(alpha: 0.5)),
+                  borderSide: BorderSide(
+                    color: _kBrand700.withValues(alpha: 0.5),
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
@@ -427,15 +445,19 @@ class _WelcomeBubble extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.10),
               border: Border.all(color: const Color(0x1FAFDDE0)),
               borderRadius: const BorderRadius.only(
-                topLeft:     Radius.circular(4),
-                topRight:    Radius.circular(16),
-                bottomLeft:  Radius.circular(16),
+                topLeft: Radius.circular(4),
+                topRight: Radius.circular(16),
+                bottomLeft: Radius.circular(16),
                 bottomRight: Radius.circular(16),
               ),
             ),
             child: RichText(
               text: TextSpan(
-                style: const TextStyle(fontSize: 13, height: 1.5, color: Colors.white),
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: Colors.white,
+                ),
                 children: [
                   const TextSpan(text: '👋 Hello! Welcome to '),
                   const TextSpan(
@@ -445,7 +467,9 @@ class _WelcomeBubble extends StatelessWidget {
                   const TextSpan(text: '.\n'),
                   TextSpan(
                     text: 'How can I help you today?',
-                    style: TextStyle(color: const Color(0xFFAFDDE0).withValues(alpha: 0.9)),
+                    style: TextStyle(
+                      color: const Color(0xFFAFDDE0).withValues(alpha: 0.9),
+                    ),
                   ),
                 ],
               ),
@@ -470,16 +494,23 @@ class _MessageBubble extends StatelessWidget {
         '${message.time.hour.toString().padLeft(2, '0')}:${message.time.minute.toString().padLeft(2, '0')}';
 
     return Row(
-      mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+      mainAxisAlignment: isUser
+          ? MainAxisAlignment.end
+          : MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (!isUser) ...[const _SmallAvatar(), const SizedBox(width: 8)],
         Flexible(
           child: Column(
-            crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            crossAxisAlignment: isUser
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   gradient: isUser
                       ? const LinearGradient(
@@ -489,24 +520,30 @@ class _MessageBubble extends StatelessWidget {
                         )
                       : null,
                   color: isUser ? null : Colors.white.withValues(alpha: 0.10),
-                  border: isUser ? null : Border.all(color: const Color(0x1FAFDDE0)),
+                  border: isUser
+                      ? null
+                      : Border.all(color: const Color(0x1FAFDDE0)),
                   borderRadius: isUser
                       ? const BorderRadius.only(
-                          topLeft:     Radius.circular(16),
-                          topRight:    Radius.circular(16),
-                          bottomLeft:  Radius.circular(16),
+                          topLeft: Radius.circular(16),
+                          topRight: Radius.circular(16),
+                          bottomLeft: Radius.circular(16),
                           bottomRight: Radius.circular(4),
                         )
                       : const BorderRadius.only(
-                          topLeft:     Radius.circular(4),
-                          topRight:    Radius.circular(16),
-                          bottomLeft:  Radius.circular(16),
+                          topLeft: Radius.circular(4),
+                          topRight: Radius.circular(16),
+                          bottomLeft: Radius.circular(16),
                           bottomRight: Radius.circular(16),
                         ),
                 ),
                 child: Text(
                   message.text,
-                  style: const TextStyle(fontSize: 13, height: 1.5, color: Colors.white),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: Colors.white,
+                  ),
                 ),
               ),
               const SizedBox(height: 3),
@@ -597,18 +634,21 @@ class _TypingIndicator extends StatelessWidget {
             color: Colors.white.withValues(alpha: 0.10),
             border: Border.all(color: const Color(0x1FAFDDE0)),
             borderRadius: const BorderRadius.only(
-              topLeft:     Radius.circular(4),
-              topRight:    Radius.circular(16),
-              bottomLeft:  Radius.circular(16),
+              topLeft: Radius.circular(4),
+              topRight: Radius.circular(16),
+              bottomLeft: Radius.circular(16),
               bottomRight: Radius.circular(16),
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
-            children: List.generate(3, (i) => Padding(
-              padding: EdgeInsets.only(right: i < 2 ? 4 : 0),
-              child: _Dot(delay: Duration(milliseconds: i * 200)),
-            )),
+            children: List.generate(
+              3,
+              (i) => Padding(
+                padding: EdgeInsets.only(right: i < 2 ? 4 : 0),
+                child: _Dot(delay: Duration(milliseconds: i * 200)),
+              ),
+            ),
           ),
         ),
       ],
@@ -631,8 +671,10 @@ class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 600))
-      ..repeat(reverse: true);
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    )..repeat(reverse: true);
     _anim = CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut);
     Future.delayed(widget.delay, () {
       if (mounted) _ctrl.forward();
@@ -652,10 +694,7 @@ class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
       child: Container(
         width: 6,
         height: 6,
-        decoration: BoxDecoration(
-          color: _kBrand300,
-          shape: BoxShape.circle,
-        ),
+        decoration: BoxDecoration(color: _kBrand300, shape: BoxShape.circle),
       ),
     );
   }

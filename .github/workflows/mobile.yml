@@ -15,6 +15,7 @@ on:
     paths:
       - 'hospital-automate-mobile/**'
       - '.github/workflows/mobile.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

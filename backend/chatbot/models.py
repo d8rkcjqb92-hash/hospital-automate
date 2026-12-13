@@ -31,8 +31,8 @@ class ChatConversation(models.Model):
     class Meta:
         ordering = ["-updated_at"]
         indexes = [
-            models.Index(fields=["user", "is_active"]),
-            models.Index(fields=["hospital", "updated_at"]),
+            models.Index(fields=["user", "is_active"], name="chatbot_conv_user_active_idx"),
+            models.Index(fields=["hospital", "updated_at"], name="chatbot_conv_hosp_updated_idx"),
         ]
 
     def __str__(self):
@@ -66,7 +66,7 @@ class ChatMessage(models.Model):
     class Meta:
         ordering = ["created_at"]
         indexes = [
-            models.Index(fields=["conversation", "created_at"]),
+            models.Index(fields=["conversation", "created_at"], name="chatbot_msg_conv_created_idx"),
         ]
 
     def __str__(self):

@@ -216,3 +216,4 @@ python manage.py migrate chatbot
 Creates:
 - `chatbot_chatconversation`
 - `chatbot_chatmessage`
+

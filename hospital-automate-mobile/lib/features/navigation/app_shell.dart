@@ -5,7 +5,6 @@ import '../../core/app_scope.dart';
 import '../../core/routing/app_routes.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/app_backdrop.dart';
-import '../chatbot/chatbot_button.dart';
 import 'app_header.dart';
 import 'nav_config.dart';
 import 'sidebar.dart';
@@ -93,7 +92,6 @@ class _AppShellState extends State<AppShell> {
                   ),
                 ),
           drawerScrimColor: Theme.of(context).colorScheme.scrim,
-          floatingActionButton: const ChatbotFab(),
           body: Row(
             children: [
               if (mode != _SidebarMode.drawer)
