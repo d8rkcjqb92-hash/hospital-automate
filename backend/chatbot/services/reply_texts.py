@@ -1,0 +1,192 @@
+"""
+English and Hindi wording of the replies the assistant writes itself.
+
+Names, medicines, test names and departments are shown exactly as they were
+entered; only the assistant's own words and record statuses are translated.
+Status wording matches the web app's Hindi pages (src/assets/i18n/hiPages.js).
+"""
+from __future__ import annotations
+
+import re
+
+ENGLISH = "en"
+HINDI = "hi"
+LANGUAGES = (ENGLISH, HINDI)
+
+_DEVANAGARI = re.compile(r"[ऀ-ॿ]")
+
+TEXTS: dict[str, dict[str, str]] = {
+    ENGLISH: {
+        "no_access": "I'm sorry, I couldn't verify your hospital access. Please contact support.",
+        "medical_guardrail": (
+            "I'm not able to provide medical diagnoses, treatment recommendations, or prescription advice. "
+            "Please consult one of our qualified doctors for medical guidance. "
+            "I can help you book an appointment with the right specialist if you'd like!"
+        ),
+        "no_patient_record": (
+            "I couldn't find a patient record linked to your account at this hospital, "
+            "so I can't show personal details. Please contact the front desk."
+        ),
+        "can_help_with": (
+            "I can show your appointments, bills, prescriptions and lab tests, "
+            "list available doctors, or share the hospital's departments and contact details."
+        ),
+        "the_hospital": "the hospital",
+        "doctor": "Dr. {name}",
+        "no_invoices": "You have no invoices at this hospital yet, so nothing is due.",
+        "invoices_unpaid": "You have {count} invoice(s) not yet fully paid. Your recent invoices:",
+        "invoices_paid": "All your recent invoices are paid. Your recent invoices:",
+        "invoice_line": "- Invoice #{number}: ₹{total} ({status})",
+        "no_appointments": (
+            "You have no upcoming appointments. You can book one from the "
+            "Appointments page or ask me to show available doctors."
+        ),
+        "appointments": "Your upcoming appointments:",
+        "appointment_line": "- {date} at {time} with {doctor} — {status}",
+        "change_appointment": "To cancel or reschedule, open the Appointments page and choose the appointment.",
+        "no_doctors": "I couldn't find an available doctor right now. Please check with the front desk.",
+        "no_doctors_for": (
+            "I couldn't find an available doctor for {specialization} right now. Please check with the front desk."
+        ),
+        "doctors": "Doctors you can see:",
+        "how_to_book": "To book, open the Appointments page and pick a doctor and a free slot.",
+        "no_prescriptions": "You have no prescriptions on record at this hospital.",
+        "prescriptions": "Your recent prescriptions:",
+        "prescription_line": "- {date}: {medicines}",
+        "prescription_line_doctor": "- {date} by {doctor}: {medicines}",
+        "no_items": "no items listed",
+        "no_lab_tests": "You have no lab tests on record at this hospital.",
+        "lab_tests": "Your recent lab tests:",
+        "discuss_results": "Please discuss results with your doctor.",
+        "profile": "Your profile: {name}.",
+        "profile_uhid": "Your profile: {name}, UHID {uhid}.",
+        "no_hospital_details": (
+            "I couldn't load this hospital's details right now. Please contact the front desk."
+        ),
+        "address": "Address: {address}",
+        "phone": "Phone: {phone}",
+        "departments": "Departments: {departments}",
+        "no_information": "I don't have information on that. Please ask the front desk.",
+        "no_information_phone": "I don't have information on that. Please ask the front desk on {phone}.",
+        "greeting": "Hello! Welcome to {hospital}.",
+    },
+    HINDI: {
+        "no_access": "माफ़ कीजिए, इस अस्पताल के लिए आपकी पहुँच सत्यापित नहीं हो सकी। कृपया सहायता टीम से संपर्क करें।",
+        "medical_guardrail": (
+            "मैं बीमारी की पहचान, इलाज या दवा की सलाह नहीं दे सकता। "
+            "कृपया हमारे किसी डॉक्टर से सलाह लें। "
+            "आप चाहें तो मैं सही डॉक्टर के साथ अपॉइंटमेंट बुक करने में मदद कर सकता हूँ।"
+        ),
+        "no_patient_record": (
+            "इस अस्पताल में आपके खाते से जुड़ा कोई मरीज़ रिकॉर्ड नहीं मिला, "
+            "इसलिए मैं निजी जानकारी नहीं दिखा सकता। कृपया रिसेप्शन से संपर्क करें।"
+        ),
+        "can_help_with": (
+            "मैं आपके अपॉइंटमेंट, बिल, पर्चे और लैब जाँच दिखा सकता हूँ, "
+            "उपलब्ध डॉक्टरों की सूची दे सकता हूँ, या अस्पताल के विभाग और संपर्क की जानकारी बता सकता हूँ।"
+        ),
+        "the_hospital": "अस्पताल",
+        "doctor": "डॉ. {name}",
+        "no_invoices": "इस अस्पताल में आपका अभी कोई बिल नहीं है, इसलिए कुछ बकाया नहीं है।",
+        "invoices_unpaid": "आपके {count} बिल का पूरा भुगतान बाकी है। आपके हाल के बिल:",
+        "invoices_paid": "आपके हाल के सभी बिलों का भुगतान हो चुका है। आपके हाल के बिल:",
+        "invoice_line": "- बिल #{number}: ₹{total} ({status})",
+        "no_appointments": (
+            "आपका कोई आने वाला अपॉइंटमेंट नहीं है। आप अपॉइंटमेंट पेज से बुक कर सकते हैं "
+            "या मुझसे उपलब्ध डॉक्टर पूछ सकते हैं।"
+        ),
+        "appointments": "आपके आने वाले अपॉइंटमेंट:",
+        "appointment_line": "- {date} को {time} बजे, {doctor} के साथ — {status}",
+        "change_appointment": "रद्द करने या समय बदलने के लिए अपॉइंटमेंट पेज खोलें और अपना अपॉइंटमेंट चुनें।",
+        "no_doctors": "अभी कोई उपलब्ध डॉक्टर नहीं मिला। कृपया रिसेप्शन से पूछें।",
+        "no_doctors_for": "{specialization} के लिए अभी कोई उपलब्ध डॉक्टर नहीं मिला। कृपया रिसेप्शन से पूछें।",
+        "doctors": "आप इन डॉक्टरों से मिल सकते हैं:",
+        "how_to_book": "बुक करने के लिए अपॉइंटमेंट पेज खोलें, फिर डॉक्टर और खाली समय चुनें।",
+        "no_prescriptions": "इस अस्पताल में आपका कोई पर्चा दर्ज नहीं है।",
+        "prescriptions": "आपके हाल के पर्चे:",
+        "prescription_line": "- {date}: {medicines}",
+        "prescription_line_doctor": "- {date}, {doctor}: {medicines}",
+        "no_items": "कोई दवा दर्ज नहीं",
+        "no_lab_tests": "इस अस्पताल में आपकी कोई लैब जाँच दर्ज नहीं है।",
+        "lab_tests": "आपकी हाल की लैब जाँच:",
+        "discuss_results": "कृपया रिपोर्ट के बारे में अपने डॉक्टर से बात करें।",
+        "profile": "आपकी प्रोफ़ाइल: {name}।",
+        "profile_uhid": "आपकी प्रोफ़ाइल: {name}, UHID {uhid}।",
+        "no_hospital_details": "अभी इस अस्पताल की जानकारी नहीं खुल सकी। कृपया रिसेप्शन से संपर्क करें।",
+        "address": "पता: {address}",
+        "phone": "फ़ोन: {phone}",
+        "departments": "विभाग: {departments}",
+        "no_information": "मेरे पास इसकी जानकारी नहीं है। कृपया रिसेप्शन से पूछें।",
+        "no_information_phone": "मेरे पास इसकी जानकारी नहीं है। कृपया रिसेप्शन से {phone} पर पूछें।",
+        "greeting": "नमस्ते! {hospital} में आपका स्वागत है।",
+    },
+}
+
+_HINDI_STATUSES = {
+    # Appointments
+    "scheduled": "निर्धारित",
+    "checked in": "चेक-इन हुआ",
+    "in consultation": "परामर्श में",
+    # Invoices
+    "unpaid": "अदत्त",
+    "partially paid": "आंशिक भुगतान",
+    "paid": "भुगतान हो गया",
+    "cancelled": "रद्द",
+    # Lab tests
+    "ordered": "ऑर्डर किया गया",
+    "sample pending": "नमूना लंबित",
+    "collected": "एकत्र किया गया",
+    "dispatched": "भेजा गया",
+    "received": "प्राप्त",
+    "processing": "प्रक्रिया में",
+    "result entered": "परिणाम दर्ज",
+    "verified": "सत्यापित",
+    "released": "जारी किया गया",
+}
+
+# Suggested follow-up questions; each must still be understood by intent_service when sent back.
+HINDI_QUESTIONS = {
+    "Book an appointment": "अपॉइंटमेंट बुक करें",
+    "Book a new appointment": "नया अपॉइंटमेंट बुक करें",
+    "Book an appointment with a doctor": "डॉक्टर के साथ अपॉइंटमेंट बुक करें",
+    "Book an appointment with this doctor": "इस डॉक्टर के साथ अपॉइंटमेंट बुक करें",
+    "Cancel an appointment": "अपॉइंटमेंट रद्द करें",
+    "Reschedule my appointment": "मेरे अपॉइंटमेंट का समय बदलें",
+    "Show my upcoming appointments": "मेरे आने वाले अपॉइंटमेंट दिखाएँ",
+    "Show upcoming appointments": "आने वाले अपॉइंटमेंट दिखाएँ",
+    "What are my upcoming appointments?": "मेरे आने वाले अपॉइंटमेंट कौन से हैं?",
+    "Show available doctors": "उपलब्ध डॉक्टर दिखाएँ",
+    "Show me available doctors": "मुझे उपलब्ध डॉक्टर दिखाएँ",
+    "Show all available doctors": "सभी उपलब्ध डॉक्टर दिखाएँ",
+    "Show available slots": "डॉक्टर के उपलब्ध समय दिखाएँ",
+    "Show doctors by specialization": "विशेषज्ञता के अनुसार डॉक्टर दिखाएँ",
+    "Find a doctor by specialization": "विशेषज्ञता के अनुसार डॉक्टर खोजें",
+    "What is my latest bill?": "मेरा सबसे नया बिल क्या है?",
+    "What is my outstanding bill?": "मेरा बकाया बिल कितना है?",
+    "Show my bills": "मेरे बिल दिखाएँ",
+    "Show my prescriptions": "मेरे पर्चे दिखाएँ",
+    "Show my lab reports": "मेरी लैब रिपोर्ट दिखाएँ",
+    "What departments does the hospital have?": "अस्पताल में कौन से विभाग हैं?",
+}
+
+
+def reply_language(selected: str, user_message: str) -> str:
+    """Hindi when the app is in Hindi, or when the question itself is in Hindi script."""
+    if selected == HINDI or _DEVANAGARI.search(user_message):
+        return HINDI
+    return ENGLISH
+
+
+def text(language: str, key: str, **values: object) -> str:
+    return TEXTS[language][key].format(**values)
+
+
+def status_text(language: str, status: str) -> str:
+    """Record status in the reply language; a status without a translation is shown as stored."""
+    if language != HINDI:
+        return status
+    return _HINDI_STATUSES.get(status.strip().lower(), status)
+
+
+def question_text(language: str, question: str) -> str:
+    return HINDI_QUESTIONS.get(question, question) if language == HINDI else question

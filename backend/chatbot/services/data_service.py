@@ -179,6 +179,9 @@ def get_patient_appointments(
         if upcoming_only:
             from appointments.models import Appointment as _A
             qs = qs.filter(status__in=getattr(_A, "ACTIVE_STATUSES", ("Scheduled", "Checked In", "In Consultation")))
+            # Upcoming means today or later; soonest first.
+            from django.utils import timezone
+            qs = qs.filter(appointment_date__gte=timezone.localdate()).order_by("appointment_date", "appointment_time")
 
         results = []
         for appt in qs[:_MAX_APPOINTMENTS]:

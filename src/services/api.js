@@ -375,6 +375,12 @@ function jsonBody(data) {
 }
 
 const api = {
+  // POST /api/chatbot/chat/ {message, hospital_id?, conversation_id?, language?}:
+  // the hospital assistant; answers {reply, conversation_id, intent, suggested_questions}.
+  chatbot: {
+    chat: async (data) =>
+      request(`${API_BASE_URL}/chatbot/chat/`, { method: 'POST', ...jsonBody(data) }),
+  },
   auth: {
     // The tokens are httpOnly cookies; this only says whether a session exists.
     getTokens: () => ({

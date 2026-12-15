@@ -2519,6 +2519,34 @@ const HI_PAGES = {
   Fri: "शुक्र",
   Sat: "शनि",
   Sun: "रवि",
+  // AI assistant chat. The quick questions are sent as shown, so the chatbot backend
+  // must understand them (backend/chatbot/tests.py checks this wording).
+  "Hospital Automate AI Assistant": "हॉस्पिटल ऑटोमेट एआई सहायक",
+  "Your Hospital Assistant": "आपका अस्पताल सहायक",
+  "Hello! Welcome to Hospital Automate.": "नमस्ते! हॉस्पिटल ऑटोमेट में आपका स्वागत है।",
+  "How can I help you today?": "मैं आज आपकी क्या मदद कर सकता हूँ?",
+  "Quick questions": "झटपट सवाल",
+  "Show my upcoming appointments.": "मेरे आने वाले अपॉइंटमेंट दिखाएँ।",
+  "Find an available doctor.": "उपलब्ध डॉक्टर खोजें।",
+  "What is my current billing status?": "मेरे बिल की स्थिति क्या है?",
+  "How can I book an appointment?": "अपॉइंटमेंट कैसे बुक करूँ?",
+  "What departments are available?": "कौन-कौन से विभाग उपलब्ध हैं?",
+  "Ask anything about your hospital…": "अपने अस्पताल के बारे में कुछ भी पूछें…",
+  "Type your message": "अपना संदेश लिखें",
+  "Send message": "संदेश भेजें",
+  "AI is typing": "एआई लिख रहा है",
+  Online: "ऑनलाइन",
+  "Minimize chat": "चैट छोटी करें",
+  "Close chat": "चैट बंद करें",
+  "Expand Hospital Automate AI chat": "हॉस्पिटल ऑटोमेट एआई चैट खोलें",
+  "Open AI assistant": "एआई सहायक खोलें",
+  "Close AI assistant": "एआई सहायक बंद करें",
+  "Please sign in to use the AI assistant.": "एआई सहायक का उपयोग करने के लिए कृपया साइन इन करें।",
+  "I can't reach the hospital server right now. Please try again in a moment.":
+    "अभी अस्पताल के सर्वर से संपर्क नहीं हो पा रहा है। कृपया थोड़ी देर में फिर कोशिश करें।",
+  "Sorry, something went wrong. Please try again.": "माफ़ कीजिए, कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।",
+  "Sorry, I couldn't generate a response. Please try again.": "माफ़ कीजिए, जवाब नहीं बन सका। कृपया फिर से कोशिश करें।",
+  "Please select a hospital first, then ask again.": "कृपया पहले अस्पताल चुनें, फिर दोबारा पूछें।",
 }
 
 export default HI_PAGES

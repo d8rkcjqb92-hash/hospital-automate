@@ -1,12 +1,15 @@
 from rest_framework import serializers
 
 from chatbot.models import ChatConversation, ChatMessage
+from chatbot.services.reply_texts import ENGLISH, LANGUAGES
 
 
 class ChatRequestSerializer(serializers.Serializer):
     message = serializers.CharField(max_length=2000, trim_whitespace=True)
     conversation_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     hospital_id = serializers.IntegerField(required=False, allow_null=True, default=None)
+    # Language selected in the app's header; replies follow it.
+    language = serializers.ChoiceField(choices=LANGUAGES, required=False, default=ENGLISH)
 
 
 class ChatReplySerializer(serializers.Serializer):
