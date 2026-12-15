@@ -136,6 +136,21 @@ void main() {
     expect(input.bottom, lessThanOrEqualTo(smallPhoneSize.height - 280));
   });
 
+  testWidgets('stays below the notch when the keyboard opens', (tester) async {
+    const iPhone = Size(402, 874);
+    const notch = 62.0;
+    tester.view.padding = const FakeViewPadding(top: notch * 3);
+    tester.view.viewPadding = const FakeViewPadding(top: notch * 3);
+    await open(tester, size: iPhone);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 335 * 3);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final title = tester.getRect(find.text('Hospital Automate AI'));
+    expect(title.top, greaterThanOrEqualTo(notch));
+    final input = tester.getRect(find.byType(TextField).last);
+    expect(input.bottom, lessThanOrEqualTo(iPhone.height - 335));
+  });
+
   testWidgets('fits a phone held sideways', (tester) async {
     await open(tester, size: const Size(732, 360));
     expect(tester.takeException(), isNull);

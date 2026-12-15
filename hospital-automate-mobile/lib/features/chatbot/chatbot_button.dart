@@ -49,6 +49,8 @@ class ChatbotFab extends StatelessWidget {
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
+      // Below the status bar and notch, also when the keyboard lifts it.
+      useSafeArea: true,
       // The sheet draws its own handle.
       showDragHandle: false,
       backgroundColor: Colors.transparent,
