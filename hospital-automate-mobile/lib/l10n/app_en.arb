@@ -3685,5 +3685,19 @@
   "@imgUploaded": {"placeholders": {"name": {"type": "String"}}},
   "imgUploadWrongType": "Choose a PNG, JPEG, DICOM (.dcm) or PDF file.",
   "imgUploadTooLarge": "The file is empty or larger than 50 MB.",
-  "imgCannotShow": "This file type cannot be shown on the phone. Open it on the web."
+  "imgCannotShow": "This file type cannot be shown on the phone. Open it on the web.",
+  "chatOpen": "Open AI assistant",
+  "chatClose": "Close chat",
+  "chatSubtitle": "Your Hospital Assistant",
+  "chatWelcome": "Hello! Welcome to Hospital Automate.",
+  "chatHowHelp": "How can I help you today?",
+  "chatQuickQuestions": "QUICK QUESTIONS",
+  "chatAskAppointments": "Show my upcoming appointments.",
+  "chatAskDoctor": "Find an available doctor.",
+  "chatAskBill": "What is my current billing status?",
+  "chatAskBooking": "How can I book an appointment?",
+  "chatAskDepartments": "What departments are available?",
+  "chatHint": "Ask anything about your hospital…",
+  "chatSend": "Send message",
+  "chatNoReply": "Sorry, I couldn't generate a response. Please try again."
 }

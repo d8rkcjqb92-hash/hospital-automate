@@ -16,8 +16,21 @@ abstract final class AppSpacing {
   static const double x10 = 40;
 
   /// Page padding: `px-4 py-5` on phones, `sm:px-6 sm:py-6`.
-  static const EdgeInsets pagePhone = EdgeInsets.fromLTRB(x4, x5, x4, x8);
-  static const EdgeInsets pageWide = EdgeInsets.fromLTRB(x6, x6, x6, x8);
+  /// Room under the last item, so the round AI assistant button (56 + 16
+  /// margin) never covers it.
+  static const double _pageBottom = 88;
+  static const EdgeInsets pagePhone = EdgeInsets.fromLTRB(
+    x4,
+    x5,
+    x4,
+    _pageBottom,
+  );
+  static const EdgeInsets pageWide = EdgeInsets.fromLTRB(
+    x6,
+    x6,
+    x6,
+    _pageBottom,
+  );
 
   /// Card header and body rows: `px-5 py-4`; list rows: `px-5 py-3`.
   static const EdgeInsets cardHeader = EdgeInsets.symmetric(

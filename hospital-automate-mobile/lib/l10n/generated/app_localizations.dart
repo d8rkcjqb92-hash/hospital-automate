@@ -16672,6 +16672,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This file type cannot be shown on the phone. Open it on the web.'**
   String get imgCannotShow;
+
+  /// No description provided for @chatOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open AI assistant'**
+  String get chatOpen;
+
+  /// No description provided for @chatClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close chat'**
+  String get chatClose;
+
+  /// No description provided for @chatSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Hospital Assistant'**
+  String get chatSubtitle;
+
+  /// No description provided for @chatWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello! Welcome to Hospital Automate.'**
+  String get chatWelcome;
+
+  /// No description provided for @chatHowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How can I help you today?'**
+  String get chatHowHelp;
+
+  /// No description provided for @chatQuickQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'QUICK QUESTIONS'**
+  String get chatQuickQuestions;
+
+  /// No description provided for @chatAskAppointments.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my upcoming appointments.'**
+  String get chatAskAppointments;
+
+  /// No description provided for @chatAskDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Find an available doctor.'**
+  String get chatAskDoctor;
+
+  /// No description provided for @chatAskBill.
+  ///
+  /// In en, this message translates to:
+  /// **'What is my current billing status?'**
+  String get chatAskBill;
+
+  /// No description provided for @chatAskBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'How can I book an appointment?'**
+  String get chatAskBooking;
+
+  /// No description provided for @chatAskDepartments.
+  ///
+  /// In en, this message translates to:
+  /// **'What departments are available?'**
+  String get chatAskDepartments;
+
+  /// No description provided for @chatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything about your hospital…'**
+  String get chatHint;
+
+  /// No description provided for @chatSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send message'**
+  String get chatSend;
+
+  /// No description provided for @chatNoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, I couldn\'t generate a response. Please try again.'**
+  String get chatNoReply;
 }
 
 class _AppLocalizationsDelegate

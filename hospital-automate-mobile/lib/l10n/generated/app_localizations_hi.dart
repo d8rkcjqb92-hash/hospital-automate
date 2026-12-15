@@ -9318,4 +9318,47 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get imgCannotShow =>
       'यह फ़ाइल प्रकार फ़ोन पर नहीं दिखाया जा सकता। इसे वेब पर खोलें।';
+
+  @override
+  String get chatOpen => 'एआई सहायक खोलें';
+
+  @override
+  String get chatClose => 'चैट बंद करें';
+
+  @override
+  String get chatSubtitle => 'आपका अस्पताल सहायक';
+
+  @override
+  String get chatWelcome => 'नमस्ते! हॉस्पिटल ऑटोमेट में आपका स्वागत है।';
+
+  @override
+  String get chatHowHelp => 'मैं आज आपकी क्या मदद कर सकता हूँ?';
+
+  @override
+  String get chatQuickQuestions => 'झटपट सवाल';
+
+  @override
+  String get chatAskAppointments => 'मेरे आने वाले अपॉइंटमेंट दिखाएँ।';
+
+  @override
+  String get chatAskDoctor => 'उपलब्ध डॉक्टर खोजें।';
+
+  @override
+  String get chatAskBill => 'मेरे बिल की स्थिति क्या है?';
+
+  @override
+  String get chatAskBooking => 'अपॉइंटमेंट कैसे बुक करूँ?';
+
+  @override
+  String get chatAskDepartments => 'कौन-कौन से विभाग उपलब्ध हैं?';
+
+  @override
+  String get chatHint => 'अपने अस्पताल के बारे में कुछ भी पूछें…';
+
+  @override
+  String get chatSend => 'संदेश भेजें';
+
+  @override
+  String get chatNoReply =>
+      'माफ़ कीजिए, जवाब नहीं बन सका। कृपया फिर से कोशिश करें।';
 }

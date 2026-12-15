@@ -34,6 +34,7 @@ import 'package:hms_mobile/features/dashboard/dashboard_repository.dart';
 import 'package:hms_mobile/features/dashboard/dashboard_stats.dart';
 import 'package:hms_mobile/features/doctor/data/doctor_repository.dart';
 import 'package:hms_mobile/features/billing/data/billing_repository.dart';
+import 'package:hms_mobile/features/chatbot/data/chat_repository.dart';
 import 'package:hms_mobile/features/laboratory/data/lab_repository.dart';
 import 'package:hms_mobile/features/nursing/data/nursing_repository.dart';
 import 'package:hms_mobile/features/pharmacy/data/pharmacy_repository.dart';
@@ -170,6 +171,7 @@ AppServices testServices({
   DeviceFiles? deviceFiles,
   ErCareRepository? erCare,
   IpdBedsRepository? ipdBeds,
+  ChatRepository? chat,
 }) {
   final store = tokenStore ?? InMemoryTokenStore();
   final controller = SessionController(tokenStore: store, initial: session);
@@ -229,6 +231,7 @@ AppServices testServices({
     deviceFilesOverride: deviceFiles ?? FakeDeviceFiles(),
     erCareOverride: erCare ?? FakeErCareRepository(),
     ipdBedsOverride: ipdBeds ?? FakeIpdBedsRepository(),
+    chatOverride: chat,
     scribeRecorderFactory: scribeRecorder ?? FakeScribeRecorder.new,
   );
 }

@@ -9346,4 +9346,47 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get imgCannotShow =>
       'This file type cannot be shown on the phone. Open it on the web.';
+
+  @override
+  String get chatOpen => 'Open AI assistant';
+
+  @override
+  String get chatClose => 'Close chat';
+
+  @override
+  String get chatSubtitle => 'Your Hospital Assistant';
+
+  @override
+  String get chatWelcome => 'Hello! Welcome to Hospital Automate.';
+
+  @override
+  String get chatHowHelp => 'How can I help you today?';
+
+  @override
+  String get chatQuickQuestions => 'QUICK QUESTIONS';
+
+  @override
+  String get chatAskAppointments => 'Show my upcoming appointments.';
+
+  @override
+  String get chatAskDoctor => 'Find an available doctor.';
+
+  @override
+  String get chatAskBill => 'What is my current billing status?';
+
+  @override
+  String get chatAskBooking => 'How can I book an appointment?';
+
+  @override
+  String get chatAskDepartments => 'What departments are available?';
+
+  @override
+  String get chatHint => 'Ask anything about your hospital…';
+
+  @override
+  String get chatSend => 'Send message';
+
+  @override
+  String get chatNoReply =>
+      'Sorry, I couldn\'t generate a response. Please try again.';
 }

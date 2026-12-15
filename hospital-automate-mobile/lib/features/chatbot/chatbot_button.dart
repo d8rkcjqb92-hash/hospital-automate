@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/l10n.dart';
 import '../../core/theme/app_colors.dart';
 import 'chatbot_avatar.dart';
 import 'chatbot_sheet.dart';
 
 /// Floating action button that opens the Hospital Automate AI chatbot panel.
 ///
-/// Drop this widget into any Scaffold's [floatingActionButton] slot.
+/// `AppShell` shows it on every page of a signed-in person.
 /// Scaffold positions it above the system navigation bar automatically.
 class ChatbotFab extends StatelessWidget {
   const ChatbotFab({super.key});
@@ -21,7 +22,7 @@ class ChatbotFab extends StatelessWidget {
           onPressed: () => _openChatbot(context),
           backgroundColor: AppColors.brand600,
           foregroundColor: AppColors.onCard,
-          tooltip: 'Hospital Automate AI Assistant',
+          tooltip: context.l10n.chatOpen,
           shape: const CircleBorder(),
           child: const ChatbotRobotIcon(size: 28),
         ),
@@ -48,6 +49,8 @@ class ChatbotFab extends StatelessWidget {
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
+      // The sheet draws its own handle.
+      showDragHandle: false,
       backgroundColor: Colors.transparent,
       builder: (_) => const ChatbotSheet(),
     );

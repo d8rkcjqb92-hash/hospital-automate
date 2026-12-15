@@ -1,10 +1,11 @@
-import 'dart:convert';
+import 'dart:math';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/app_scope.dart';
+import '../../core/localization/l10n.dart';
+import '../../core/network/api_exception.dart';
 import 'chatbot_avatar.dart';
 
 // ─── model ───────────────────────────────────────────────────────────────────
@@ -28,21 +29,22 @@ const _kBrand500 = Color(0xFF258893);
 const _kBrand300 = Color(0xFF7EC4CA);
 const _kOnline = Color(0xFF2F9A5C);
 
-const _kSuggestions = [
-  'Show my upcoming appointments.',
-  'Find an available doctor.',
-  'What is my current billing status?',
-  'How can I book an appointment?',
-  'What departments are available?',
-];
+/// Screens lower than this (a phone held sideways) get the compact layout.
+const _shortScreen = 500.0;
 
-const _kNetworkError =
-    'I\'m having trouble connecting right now. Please check your connection and try again.';
+List<String> _suggestions(AppLocalizations t) => [
+  t.chatAskAppointments,
+  t.chatAskDoctor,
+  t.chatAskBill,
+  t.chatAskBooking,
+  t.chatAskDepartments,
+];
 
 // ─── ChatbotSheet ─────────────────────────────────────────────────────────────
 
 /// Full chat panel rendered inside a modal bottom sheet.
-/// Opened by [ChatbotFab]. Sends messages to POST /api/chatbot/chat/.
+/// Opened by [ChatbotFab]. Questions go through the app's API client, and
+/// text and replies follow the header's English/हिंदी switch.
 class ChatbotSheet extends StatefulWidget {
   const ChatbotSheet({super.key});
 
@@ -58,45 +60,11 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
   bool _isLoading = false;
   String? _conversationId;
 
-  late final Dio _dio;
-
-  @override
-  void initState() {
-    super.initState();
-    _dio = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 30),
-        headers: {'Content-Type': 'application/json'},
-      ),
-    );
-  }
-
   @override
   void dispose() {
     _controller.dispose();
     _scrollController.dispose();
-    _dio.close();
     super.dispose();
-  }
-
-  Future<int?> _getHospitalId() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('selectedHospital');
-    if (raw == null) return null;
-    try {
-      final decoded = jsonDecode(raw);
-      final id = decoded is Map ? decoded['id'] : decoded;
-      return id != null ? int.tryParse(id.toString()) : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<String?> _getBaseUrl() async {
-    final prefs = await SharedPreferences.getInstance();
-    // Falls back to the standard API base used elsewhere in the app.
-    return prefs.getString('apiBaseUrl') ?? 'http://10.0.2.2:8000/api';
   }
 
   void _addUserMessage(String text) {
@@ -120,37 +88,19 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
   }
 
   Future<void> _sendToApi(String text) async {
+    final services = AppScope.read(context);
+    final t = context.l10n;
     setState(() => _isLoading = true);
     try {
-      final hospitalId = await _getHospitalId();
-      final baseUrl = await _getBaseUrl();
-      final body = <String, dynamic>{'message': text};
-      if (hospitalId != null) body['hospital_id'] = hospitalId;
-      if (_conversationId != null) body['conversation_id'] = _conversationId;
-
-      final response = await _dio.post(
-        '$baseUrl/chatbot/chat/',
-        data: body,
-        options: Options(extra: {'withCredentials': true}),
+      final reply = await services.chat.send(
+        text,
+        language: services.locale.language,
+        conversationId: _conversationId,
       );
-
-      final data = response.data as Map<String, dynamic>;
-      final convId = data['conversation_id'] as String?;
-      if (convId != null && _conversationId == null) {
-        _conversationId = convId;
-      }
-      _addAssistantMessage(
-        (data['reply'] as String?) ?? 'Sorry, I could not generate a response.',
-      );
-    } on DioException catch (e) {
-      final statusCode = e.response?.statusCode;
-      if (statusCode == 401 || statusCode == 403) {
-        _addAssistantMessage('Please sign in to use the AI assistant.');
-      } else {
-        _addAssistantMessage(_kNetworkError);
-      }
-    } catch (_) {
-      _addAssistantMessage(_kNetworkError);
+      _conversationId = reply.conversationId ?? _conversationId;
+      _addAssistantMessage(reply.text.isEmpty ? t.chatNoReply : reply.text);
+    } on ApiException catch (error) {
+      _addAssistantMessage(apiErrorMessage(t, error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -184,13 +134,23 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
+    final keyboard = mq.viewInsets.bottom;
     // 72 % of screen height, capped at 640 dp — leaves room on tablets.
-    final sheetHeight = (mq.size.height * 0.72).clamp(0.0, 640.0);
+    // With the keyboard open, only what is left above it; a phone held
+    // sideways uses all of it, and scrolls the quick questions.
+    final available = mq.size.height - keyboard - mq.viewPadding.top - 16;
+    final isShort = mq.size.height < _shortScreen;
+    final sheetHeight = isShort
+        ? available
+        : min(min(mq.size.height * 0.72, 640.0), available);
 
-    return SafeArea(
-      top: false,
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 100),
+      padding: EdgeInsets.only(bottom: keyboard),
       child: Container(
         height: sheetHeight,
+        // The system bar's strip keeps the sheet's colour.
+        padding: EdgeInsets.only(bottom: mq.padding.bottom),
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
@@ -210,10 +170,11 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
             _buildHandle(),
             _buildHeader(context),
             const Divider(color: Color(0x1AAFDDE0), height: 1),
-            Expanded(child: _buildMessageList()),
-            if (_showSuggestions) _buildSuggestions(),
+            Expanded(child: _buildMessageList(scrollSuggestions: isShort)),
+            if (_showSuggestions && !isShort && keyboard == 0)
+              _buildSuggestions(),
             const Divider(color: Color(0x1AAFDDE0), height: 1),
-            _buildInputRow(mq),
+            _buildInputRow(),
           ],
         ),
       ),
@@ -291,7 +252,7 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Your Hospital Assistant',
+                  context.l10n.chatSubtitle,
                   style: TextStyle(
                     color: _kBrand300.withValues(alpha: 0.85),
                     fontSize: 11,
@@ -305,7 +266,7 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
             onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
             icon: const Icon(Icons.close_rounded, size: 20),
             color: _kBrand300,
-            tooltip: 'Close chat',
+            tooltip: context.l10n.chatClose,
             visualDensity: VisualDensity.compact,
           ),
         ],
@@ -315,7 +276,7 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
 
   // ── Message list ─────────────────────────────────────────────────────────
 
-  Widget _buildMessageList() {
+  Widget _buildMessageList({required bool scrollSuggestions}) {
     // Welcome bubble is always index 0; real messages follow.
     // Loading indicator is appended when _isLoading is true.
     final extra = _isLoading ? 1 : 0;
@@ -326,7 +287,15 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
       itemCount: itemCount,
       separatorBuilder: (context, i) => const SizedBox(height: 10),
       itemBuilder: (_, index) {
-        if (index == 0) return const _WelcomeBubble();
+        if (index == 0) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _WelcomeBubble(),
+              if (scrollSuggestions && _showSuggestions) _buildSuggestions(),
+            ],
+          );
+        }
         final msgIndex = index - 1;
         if (msgIndex < _messages.length) {
           return _MessageBubble(message: _messages[msgIndex]);
@@ -346,7 +315,7 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'QUICK QUESTIONS',
+            context.l10n.chatQuickQuestions,
             style: TextStyle(
               color: _kBrand300.withValues(alpha: 0.6),
               fontSize: 10,
@@ -358,7 +327,7 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
           Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: _kSuggestions
+            children: _suggestions(context.l10n)
                 .map(
                   (s) => _SuggestionChip(
                     text: s,
@@ -374,11 +343,9 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
 
   // ── Input row ────────────────────────────────────────────────────────────
 
-  Widget _buildInputRow(MediaQueryData mq) {
-    // Extra bottom padding when soft keyboard is open (keyboard-aware layout).
-    final bottomInset = mq.viewInsets.bottom;
+  Widget _buildInputRow() {
     return Padding(
-      padding: EdgeInsets.fromLTRB(12, 8, 12, 8 + bottomInset),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Row(
         children: [
           Expanded(
@@ -388,7 +355,7 @@ class _ChatbotSheetState extends State<ChatbotSheet> {
               textInputAction: TextInputAction.send,
               style: const TextStyle(color: Colors.white, fontSize: 13),
               decoration: InputDecoration(
-                hintText: 'Ask anything about your hospital…',
+                hintText: context.l10n.chatHint,
                 hintStyle: TextStyle(
                   color: _kBrand300.withValues(alpha: 0.5),
                   fontSize: 13,
@@ -459,14 +426,9 @@ class _WelcomeBubble extends StatelessWidget {
                   color: Colors.white,
                 ),
                 children: [
-                  const TextSpan(text: '👋 Hello! Welcome to '),
-                  const TextSpan(
-                    text: 'Hospital Automate',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const TextSpan(text: '.\n'),
+                  TextSpan(text: '👋 ${context.l10n.chatWelcome}\n'),
                   TextSpan(
-                    text: 'How can I help you today?',
+                    text: context.l10n.chatHowHelp,
                     style: TextStyle(
                       color: const Color(0xFFAFDDE0).withValues(alpha: 0.9),
                     ),
@@ -709,28 +671,37 @@ class _SendButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    return GestureDetector(
-      onTap: enabled
-          ? () {
-              HapticFeedback.lightImpact();
-              onPressed!();
-            }
-          : null,
-      child: AnimatedOpacity(
-        opacity: enabled ? 1.0 : 0.4,
-        duration: const Duration(milliseconds: 200),
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [_kBrand500, _kBrand600],
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: context.l10n.chatSend,
+      child: GestureDetector(
+        onTap: enabled
+            ? () {
+                HapticFeedback.lightImpact();
+                onPressed!();
+              }
+            : null,
+        child: AnimatedOpacity(
+          opacity: enabled ? 1.0 : 0.4,
+          duration: const Duration(milliseconds: 200),
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [_kBrand500, _kBrand600],
+              ),
+              shape: BoxShape.circle,
             ),
-            shape: BoxShape.circle,
+            child: const Icon(
+              Icons.send_rounded,
+              color: Colors.white,
+              size: 18,
+            ),
           ),
-          child: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
         ),
       ),
     );

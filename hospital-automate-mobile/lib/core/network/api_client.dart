@@ -113,17 +113,22 @@ class ApiClient {
 
   /// POST [body]. Pass an [idempotencyKey] (see [newIdempotencyKey]) for
   /// writes the backend de-duplicates, and reuse it when retrying.
+  /// [receiveTimeout] allows for slow answers (the AI assistant).
   Future<T> post<T>(
     String path, {
     Object? body,
     String? idempotencyKey,
     bool anonymous = false,
+    Duration? receiveTimeout,
     required JsonDecoder<T> decode,
   }) => _send(
     () => dio.post<Object?>(
       _relative(path),
       data: body,
-      options: _options(anonymous: anonymous, idempotencyKey: idempotencyKey),
+      options: _options(
+        anonymous: anonymous,
+        idempotencyKey: idempotencyKey,
+      ).copyWith(receiveTimeout: receiveTimeout),
     ),
     decode,
   );
