@@ -28,15 +28,16 @@ from chatbot.services.data_service import (
 from chatbot.services.fallback_service import build_data_reply
 from chatbot.services.intent_service import Intent, classify, extract_doctor_specialization
 from chatbot.services.llm_service import call_llm
+from chatbot.services.reply_texts import ENGLISH, HINDI, question_text, reply_language, text
 from users.permissions import get_linked_patient
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
 
-_MEDICAL_GUARDRAIL = (
-    "I'm not able to provide medical diagnoses, treatment recommendations, or prescription advice. "
-    "Please consult one of our qualified doctors for medical guidance. "
-    "I can help you book an appointment with the right specialist if you'd like!"
+# Added to the prompt when the app is in Hindi; otherwise the model mirrors the user's language.
+_HINDI_INSTRUCTION = (
+    "Reply only in Hindi (Devanagari script), even if the user writes in English. "
+    "Keep names of people, medicines, tests and departments exactly as given above."
 )
 
 _SYSTEM_PROMPT_TEMPLATE = """\
@@ -227,15 +228,19 @@ def generate_reply(
     hospital_id: int,
     user_message: str,
     conversation_id: Optional[str] = None,
+    language: str = ENGLISH,
 ) -> dict:
     """
     Full pipeline: classify → fetch context → prompt → LLM → persist → return.
     Returns a dict with keys: reply, conversation_id, intent.
+    `language` is the one selected in the app ("en" or "hi").
     """
+    lang = reply_language(language, user_message)
+
     # Verify hospital access
     if not user_belongs_to_hospital(user, hospital_id):
         return {
-            "reply": "I'm sorry, I couldn't verify your hospital access. Please contact support.",
+            "reply": text(lang, "no_access"),
             "conversation_id": None,
             "intent": Intent.UNKNOWN,
             "suggested_questions": [],
@@ -247,16 +252,13 @@ def generate_reply(
     # Medical safety guardrail — no LLM call needed
     if intent == Intent.MEDICAL_ADVICE:
         conversation = _get_or_create_conversation(user, hospital_id, conversation_id)
-        _persist_turn(conversation, user_message, _MEDICAL_GUARDRAIL, intent, provider="guardrail")
+        guardrail = text(lang, "medical_guardrail")
+        _persist_turn(conversation, user_message, guardrail, intent, provider="guardrail")
         return {
-            "reply": _MEDICAL_GUARDRAIL,
+            "reply": guardrail,
             "conversation_id": str(conversation.id),
             "intent": intent,
-            "suggested_questions": [
-                "Book an appointment with a doctor",
-                "Show me available doctors",
-                "What are my upcoming appointments?",
-            ],
+            "suggested_questions": _suggest_follow_ups(intent, lang),
         }
 
     conversation = _get_or_create_conversation(user, hospital_id, conversation_id)
@@ -273,11 +275,14 @@ def generate_reply(
         if doctors_section:
             system_prompt = system_prompt + "\n\n" + doctors_section
 
+    if lang == HINDI:
+        system_prompt = f"{system_prompt}\n\n{_HINDI_INSTRUCTION}"
+
     llm_reply = call_llm(system_prompt, history, user_message)
     reply_text, provider = llm_reply.text, llm_reply.provider
     if llm_reply.is_fallback:
         # No model answered: reply from the caller's own records instead of an error.
-        reply_text = build_data_reply(intent, user, hospital_id, user_message)
+        reply_text = build_data_reply(intent, user, hospital_id, user_message, lang)
         provider = "data"
     _persist_turn(
         conversation,
@@ -293,11 +298,16 @@ def generate_reply(
         "reply": reply_text,
         "conversation_id": str(conversation.id),
         "intent": intent,
-        "suggested_questions": _suggest_follow_ups(intent),
+        "suggested_questions": _suggest_follow_ups(intent, lang),
     }
 
 
 _FOLLOW_UP_MAP: dict[str, list[str]] = {
+    Intent.MEDICAL_ADVICE: [
+        "Book an appointment with a doctor",
+        "Show me available doctors",
+        "What are my upcoming appointments?",
+    ],
     Intent.GENERAL_GREETING: [
         "Book an appointment",
         "Show my upcoming appointments",
@@ -360,8 +370,9 @@ _FOLLOW_UP_MAP: dict[str, list[str]] = {
 }
 
 
-def _suggest_follow_ups(intent: str) -> list[str]:
-    return _FOLLOW_UP_MAP.get(intent, ["Book an appointment", "Show available doctors"])
+def _suggest_follow_ups(intent: str, language: str = ENGLISH) -> list[str]:
+    questions = _FOLLOW_UP_MAP.get(intent, ["Book an appointment", "Show available doctors"])
+    return [question_text(language, question) for question in questions]
 
 
 def _persist_turn(

@@ -19,18 +19,10 @@ from chatbot.services.data_service import (
     get_patient_prescriptions,
 )
 from chatbot.services.intent_service import Intent, extract_doctor_specialization
+from chatbot.services.reply_texts import ENGLISH, status_text, text
 
 _PAID_STATUSES = frozenset({"paid", "settled", "closed", "cancelled", "refunded", "void"})
-_NO_PATIENT_RECORD = (
-    "I couldn't find a patient record linked to your account at this hospital, "
-    "so I can't show personal details. Please contact the front desk."
-)
 
-
-_CAN_HELP_WITH = (
-    "I can show your appointments, bills, prescriptions and lab tests, "
-    "list available doctors, or share the hospital's departments and contact details."
-)
 # "पता" (address) must not match inside "अस्पताल" (hospital).
 # The hospital facts on record; anything else asked about the hospital is not answered by them.
 _HOSPITAL_FACTS = re.compile(
@@ -39,53 +31,52 @@ _HOSPITAL_FACTS = re.compile(
     re.I,
 )
 
+Reply = Callable[[object, int, str, str], str]
 
-def _doctor(name: str) -> str:
+
+def _doctor(name: str, lang: str) -> str:
     """'Dr. X' whether or not the stored name already starts with 'Dr'."""
     bare = re.sub(r"^\s*dr\.?\s+", "", name, flags=re.I)
-    return f"Dr. {bare}"
+    return text(lang, "doctor", name=bare)
 
 
-def _hospital_name(hospital_id: int) -> str:
-    hosp = get_hospital_context(hospital_id)
-    return hosp.name if hosp else "the hospital"
-
-
-def _billing_reply(user, hospital_id: int, _message: str) -> str:
+def _billing_reply(user, hospital_id: int, _message: str, lang: str) -> str:
     if get_patient_context(user, hospital_id) is None:
-        return _NO_PATIENT_RECORD
+        return text(lang, "no_patient_record")
     invoices = get_patient_billing(user, hospital_id)
     if not invoices:
-        return "You have no invoices at this hospital yet, so nothing is due."
+        return text(lang, "no_invoices")
     unpaid = [inv for inv in invoices if inv.status.lower() not in _PAID_STATUSES]
-    lines = [f"- Invoice #{inv.invoice_number}: ₹{inv.total} ({inv.status})" for inv in invoices]
-    if unpaid:
-        summary = f"You have {len(unpaid)} invoice(s) not yet fully paid."
-    else:
-        summary = "All your recent invoices are paid."
-    return f"{summary} Your recent invoices:\n" + "\n".join(lines)
+    summary = text(lang, "invoices_unpaid", count=len(unpaid)) if unpaid else text(lang, "invoices_paid")
+    lines = [
+        text(lang, "invoice_line", number=inv.invoice_number, total=inv.total, status=status_text(lang, inv.status))
+        for inv in invoices
+    ]
+    return "\n".join([summary, *lines])
 
 
-def _appointments_reply(user, hospital_id: int, _message: str) -> str:
+def _appointments_reply(user, hospital_id: int, _message: str, lang: str) -> str:
     if get_patient_context(user, hospital_id) is None:
-        return _NO_PATIENT_RECORD
+        return text(lang, "no_patient_record")
     appointments = get_patient_appointments(user, hospital_id, upcoming_only=True)
     if not appointments:
-        return (
-            "You have no upcoming appointments. You can book one from the "
-            "Appointments page or ask me to show available doctors."
-        )
+        return text(lang, "no_appointments")
     lines = [
-        f"- {a.date} at {a.time[:5]} with {_doctor(a.doctor_name)}"
-        + (f" ({a.specialization})" if a.specialization else "")
-        + f" — {a.status}"
+        text(
+            lang,
+            "appointment_line",
+            date=a.date,
+            time=a.time[:5],
+            doctor=_doctor(a.doctor_name, lang) + (f" ({a.specialization})" if a.specialization else ""),
+            status=status_text(lang, a.status),
+        )
         for a in appointments
     ]
-    return "Your upcoming appointments:\n" + "\n".join(lines)
+    return "\n".join([text(lang, "appointments"), *lines])
 
 
-def _doctors_reply(intent: str) -> Callable[[object, int, str], str]:
-    def reply(_user, hospital_id: int, message: str) -> str:
+def _doctors_reply(intent: str) -> Reply:
+    def reply(_user, hospital_id: int, message: str, lang: str) -> str:
         spec = extract_doctor_specialization(message)
         doctors = get_doctors(
             hospital_id,
@@ -93,90 +84,97 @@ def _doctors_reply(intent: str) -> Callable[[object, int, str], str]:
             available_only=(intent == Intent.DOCTOR_AVAILABILITY),
         )
         if not doctors:
-            which = f" for {spec}" if spec else ""
-            return f"I couldn't find an available doctor{which} right now. Please check with the front desk."
+            return text(lang, "no_doctors_for", specialization=spec) if spec else text(lang, "no_doctors")
         lines = [
-            f"- {_doctor(d.name)} ({d.specialization})"
+            f"- {_doctor(d.name, lang)} ({d.specialization})"
             + (f", {d.department}" if d.department and d.department != d.specialization else "")
             for d in doctors
         ]
-        footer = ""
-        if intent == Intent.BOOK_APPOINTMENT:
-            footer = "\nTo book, open the Appointments page and pick a doctor and a free slot."
-        return "Doctors you can see:\n" + "\n".join(lines) + footer
+        footer = [text(lang, "how_to_book")] if intent == Intent.BOOK_APPOINTMENT else []
+        return "\n".join([text(lang, "doctors"), *lines, *footer])
     return reply
 
 
-def _prescriptions_reply(user, hospital_id: int, _message: str) -> str:
+def _prescription_line(rx, lang: str) -> str:
+    medicines = ", ".join(item.name for item in rx.items) or text(lang, "no_items")
+    if not rx.doctor_name:
+        return text(lang, "prescription_line", date=rx.date, medicines=medicines)
+    return text(
+        lang, "prescription_line_doctor", date=rx.date, doctor=_doctor(rx.doctor_name, lang), medicines=medicines
+    )
+
+
+def _prescriptions_reply(user, hospital_id: int, _message: str, lang: str) -> str:
     if get_patient_context(user, hospital_id) is None:
-        return _NO_PATIENT_RECORD
+        return text(lang, "no_patient_record")
     prescriptions = get_patient_prescriptions(user, hospital_id)
     if not prescriptions:
-        return "You have no prescriptions on record at this hospital."
-    lines = []
-    for rx in prescriptions:
-        doctor = f" by {_doctor(rx.doctor_name)}" if rx.doctor_name else ""
-        names = ", ".join(item.name for item in rx.items) or "no items listed"
-        lines.append(f"- {rx.date}{doctor}: {names}")
-    return "Your recent prescriptions:\n" + "\n".join(lines)
+        return text(lang, "no_prescriptions")
+    return "\n".join([text(lang, "prescriptions"), *(_prescription_line(rx, lang) for rx in prescriptions)])
 
 
-def _lab_reply(user, hospital_id: int, _message: str) -> str:
+def _lab_reply(user, hospital_id: int, _message: str, lang: str) -> str:
     if get_patient_context(user, hospital_id) is None:
-        return _NO_PATIENT_RECORD
+        return text(lang, "no_patient_record")
     reports = get_patient_lab_reports(user, hospital_id)
     if not reports:
-        return "You have no lab tests on record at this hospital."
-    lines = [f"- {r.test_name} ({r.test_date}): {r.status}" for r in reports]
-    return "Your recent lab tests:\n" + "\n".join(lines) + "\nPlease discuss results with your doctor."
+        return text(lang, "no_lab_tests")
+    lines = [f"- {r.test_name} ({r.test_date}): {status_text(lang, r.status)}" for r in reports]
+    return "\n".join([text(lang, "lab_tests"), *lines, text(lang, "discuss_results")])
 
 
-def _profile_reply(user, hospital_id: int, _message: str) -> str:
+def _profile_reply(user, hospital_id: int, _message: str, lang: str) -> str:
     patient = get_patient_context(user, hospital_id)
     if patient is None:
-        return _NO_PATIENT_RECORD
-    uhid = f", UHID {patient.uhid}" if patient.uhid else ""
-    return f"Your profile: {patient.name}{uhid}."
+        return text(lang, "no_patient_record")
+    if patient.uhid:
+        return text(lang, "profile_uhid", name=patient.name, uhid=patient.uhid)
+    return text(lang, "profile", name=patient.name)
 
 
-def _hospital_reply(_user, hospital_id: int, _message: str) -> str:
+def _hospital_reply(_user, hospital_id: int, _message: str, lang: str) -> str:
     hosp = get_hospital_context(hospital_id)
     if hosp is None:
-        return "I couldn't load this hospital's details right now. Please contact the front desk."
+        return text(lang, "no_hospital_details")
     parts = [hosp.name]
     address = ", ".join(p for p in (hosp.address, hosp.city, hosp.state) if p)
     if address:
-        parts.append(f"Address: {address}")
+        parts.append(text(lang, "address", address=address))
     if hosp.phone:
-        parts.append(f"Phone: {hosp.phone}")
+        parts.append(text(lang, "phone", phone=hosp.phone))
     if hosp.departments:
-        parts.append("Departments: " + ", ".join(hosp.departments))
+        parts.append(text(lang, "departments", departments=", ".join(hosp.departments)))
     return "\n".join(parts)
 
 
-def _no_information_reply(_user, hospital_id: int, _message: str) -> str:
+def _no_information_reply(_user, hospital_id: int, _message: str, lang: str) -> str:
     hosp = get_hospital_context(hospital_id)
-    phone = f" on {hosp.phone}" if hosp and hosp.phone else ""
-    return f"I don't have information on that. Please ask the front desk{phone}. {_CAN_HELP_WITH}"
+    if hosp and hosp.phone:
+        answer = text(lang, "no_information_phone", phone=hosp.phone)
+    else:
+        answer = text(lang, "no_information")
+    return f"{answer} {text(lang, 'can_help_with')}"
 
 
-def _hospital_question_reply(user, hospital_id: int, message: str) -> str:
+def _hospital_question_reply(user, hospital_id: int, message: str, lang: str) -> str:
     """Hospital details when they answer the question; otherwise say so (e.g. visiting hours)."""
     if _HOSPITAL_FACTS.search(message):
-        return _hospital_reply(user, hospital_id, message)
-    return _no_information_reply(user, hospital_id, message)
+        return _hospital_reply(user, hospital_id, message, lang)
+    return _no_information_reply(user, hospital_id, message, lang)
 
 
-def _cancel_or_reschedule_reply(user, hospital_id: int, message: str) -> str:
-    listing = _appointments_reply(user, hospital_id, message)
-    return listing + "\nTo cancel or reschedule, open the Appointments page and choose the appointment."
+def _cancel_or_reschedule_reply(user, hospital_id: int, message: str, lang: str) -> str:
+    listing = _appointments_reply(user, hospital_id, message, lang)
+    return f"{listing}\n{text(lang, 'change_appointment')}"
 
 
-def _greeting_reply(_user, hospital_id: int, _message: str) -> str:
-    return f"Hello! Welcome to {_hospital_name(hospital_id)}. {_CAN_HELP_WITH}"
+def _greeting_reply(_user, hospital_id: int, _message: str, lang: str) -> str:
+    hosp = get_hospital_context(hospital_id)
+    hospital = hosp.name if hosp else text(lang, "the_hospital")
+    return f"{text(lang, 'greeting', hospital=hospital)} {text(lang, 'can_help_with')}"
 
 
-_HANDLERS: dict[str, Callable[[object, int, str], str]] = {
+_HANDLERS: dict[str, Reply] = {
     Intent.BILLING_STATUS: _billing_reply,
     Intent.CHECK_APPOINTMENT: _appointments_reply,
     Intent.CANCEL_APPOINTMENT: _cancel_or_reschedule_reply,
@@ -193,6 +191,6 @@ _HANDLERS: dict[str, Callable[[object, int, str], str]] = {
 }
 
 
-def build_data_reply(intent: str, user, hospital_id: int, user_message: str) -> str:
+def build_data_reply(intent: str, user, hospital_id: int, user_message: str, language: str = ENGLISH) -> str:
     """Answer from the caller's records, or say plainly that the information is not available."""
-    return _HANDLERS.get(intent, _no_information_reply)(user, hospital_id, user_message)
+    return _HANDLERS.get(intent, _no_information_reply)(user, hospital_id, user_message, language)

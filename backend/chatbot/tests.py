@@ -577,13 +577,15 @@ class TestDataReplyWhenLLMUnavailable(TestCase):
         from hospital.models import Department
         mock_llm.return_value = _unavailable_llm()
         Department.objects.create(hospital=self.hospital, name="Cardiology")
-        for question in (
-            "What are the visiting hours?", "What are the hospital timings?", "Do you accept insurance?",
-            "अस्पताल का समय क्या है?",
+        for question, expected in (
+            ("What are the visiting hours?", "don't have information on that"),
+            ("What are the hospital timings?", "don't have information on that"),
+            ("Do you accept insurance?", "don't have information on that"),
+            ("अस्पताल का समय क्या है?", "इसकी जानकारी नहीं है"),
         ):
             with self.subTest(question=question):
                 reply = self._ask(question)["reply"]
-                self.assertIn("don't have information on that", reply)
+                self.assertIn(expected, reply)
                 self.assertNotIn("Cardiology", reply)
 
     @patch("chatbot.services.response_service.call_llm")
@@ -624,3 +626,125 @@ class TestHindiIntentClassification(TestCase):
             for question in questions:
                 with self.subTest(question=question):
                     self.assertEqual(classify(question).intent, intent)
+
+
+class TestReplyLanguage(TestCase):
+    """The header's English/Hindi switch is sent as `language` and decides the reply language."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.hospital = _make_hospital(name="City Care")
+        self.user, self.patient = _make_patient_user(self.hospital)
+        self.client.force_authenticate(user=self.user)
+
+    def _ask(self, message, llm=None, **extra):
+        with patch("chatbot.services.response_service.call_llm", return_value=llm or _unavailable_llm()) as mock_llm:
+            resp = self.client.post(
+                CHAT_URL, {"message": message, "hospital_id": self.hospital.pk, **extra}, format="json"
+            )
+        self.assertEqual(resp.status_code, 200)
+        self.mock_llm = mock_llm
+        return resp.json()
+
+    def test_hindi_mode_answers_english_questions_in_hindi(self):
+        import datetime
+        from appointments.models import Appointment
+        from billing.models import Invoice
+        from doctors.models import Doctor
+        Invoice.objects.create(
+            patient=self.patient, hospital=self.hospital, invoice_number="INV-77", total="1500.00", status="Unpaid"
+        )
+        doctor = Doctor.objects.create(hospital=self.hospital, name="Dr Rohan Verma", specialization="Orthopaedics")
+        Appointment.objects.create(
+            patient=self.patient, hospital=self.hospital, doctor=doctor, status="Scheduled",
+            appointment_date=datetime.date.today() + datetime.timedelta(days=5), appointment_time="11:30",
+        )
+        cases = {
+            "Show my bill": ["INV-77", "₹1500.00", "अदत्त"],
+            "Show my upcoming appointments": ["आने वाले अपॉइंटमेंट", "डॉ. Rohan Verma", "11:30", "निर्धारित"],
+            "Find a doctor": ["डॉ. Rohan Verma", "Orthopaedics"],
+            "Show my prescriptions": ["पर्चा"],
+            "Show my lab reports": ["लैब"],
+            "Hello": ["नमस्ते", "City Care"],
+            "Can I bring my dog?": ["इसकी जानकारी नहीं है"],
+            "What medicine should I take for fever?": ["डॉक्टर से सलाह"],
+        }
+        for question, expected in cases.items():
+            with self.subTest(question=question):
+                reply = self._ask(question, language="hi")["reply"]
+                for text in expected:
+                    self.assertIn(text, reply)
+
+    def test_every_staff_role_gets_hindi_in_hindi_mode(self):
+        for role in ("Admin", "Doctor", "Nurse", "Receptionist", "Billing Staff", "Pharmacist", "Lab Staff"):
+            with self.subTest(role=role):
+                self.client.force_authenticate(user=_make_staff_user(self.hospital, role=role))
+                self.assertIn("मरीज़ रिकॉर्ड नहीं मिला", self._ask("Show my bill", language="hi")["reply"])
+                self.assertIn("नमस्ते", self._ask("Hello", language="hi")["reply"])
+
+    def test_english_mode_and_missing_language_answer_in_english(self):
+        for extra in ({}, {"language": "en"}):
+            with self.subTest(extra=extra):
+                self.assertIn("no invoices", self._ask("Show my bill", **extra)["reply"])
+
+    def test_question_in_hindi_script_is_answered_in_hindi_in_english_mode(self):
+        self.assertIn("कोई बिल नहीं", self._ask("मेरा बिल कितना है?", language="en")["reply"])
+
+    def test_language_can_change_within_one_conversation(self):
+        first = self._ask("Show my bill", language="en")
+        second = self._ask("Show my bill", language="hi", conversation_id=first["conversation_id"])
+        self.assertEqual(second["conversation_id"], first["conversation_id"])
+        self.assertIn("कोई बिल नहीं", second["reply"])
+
+    def test_model_is_told_to_answer_in_hindi_only_in_hindi_mode(self):
+        from chatbot.services.llm_service import LLMReply
+        reply = LLMReply(text="ठीक है", provider="openai_compatible", model="m")
+        self._ask("Find a doctor", llm=reply, language="hi")
+        self.assertIn("Reply only in Hindi", self.mock_llm.call_args.args[0])
+        self._ask("Find a doctor", llm=reply, language="en")
+        self.assertNotIn("Reply only in Hindi", self.mock_llm.call_args.args[0])
+
+    def test_unknown_language_is_rejected(self):
+        resp = self.client.post(
+            CHAT_URL, {"message": "hi", "hospital_id": self.hospital.pk, "language": "xx"}, format="json"
+        )
+        self.assertEqual(resp.status_code, 400)
+
+    def test_no_access_message_follows_the_language(self):
+        data = self.client.post(
+            CHAT_URL, {"message": "hi", "hospital_id": _make_hospital().pk, "language": "hi"}, format="json"
+        ).json()
+        self.assertIn("सत्यापित नहीं", data["reply"])
+
+    def test_both_languages_define_the_same_texts_and_placeholders(self):
+        import re
+        from chatbot.services.reply_texts import TEXTS
+        self.assertEqual(TEXTS["en"].keys(), TEXTS["hi"].keys())
+        for key, english in TEXTS["en"].items():
+            with self.subTest(key=key):
+                self.assertEqual(
+                    sorted(re.findall(r"{\w+}", english)), sorted(re.findall(r"{\w+}", TEXTS["hi"][key]))
+                )
+
+    def test_hindi_suggested_questions_mean_the_same_as_the_english_ones(self):
+        from chatbot.services.intent_service import classify
+        from chatbot.services.reply_texts import HINDI_QUESTIONS
+        from chatbot.services.response_service import _FOLLOW_UP_MAP, _suggest_follow_ups
+        for intent, questions in _FOLLOW_UP_MAP.items():
+            hindi = _suggest_follow_ups(intent, "hi")
+            self.assertEqual(hindi, [HINDI_QUESTIONS[q] for q in questions])
+        for english, hindi in HINDI_QUESTIONS.items():
+            with self.subTest(question=english):
+                self.assertNotEqual(classify(hindi).intent, "UNKNOWN")
+
+    def test_hindi_quick_questions_of_the_chat_widget_are_understood(self):
+        from chatbot.services.intent_service import classify
+        for question, intent in {
+            "मेरे आने वाले अपॉइंटमेंट दिखाएँ।": "CHECK_APPOINTMENT",
+            "उपलब्ध डॉक्टर खोजें।": "DOCTOR_AVAILABILITY",
+            "मेरे बिल की स्थिति क्या है?": "BILLING_STATUS",
+            "अपॉइंटमेंट कैसे बुक करूँ?": "BOOK_APPOINTMENT",
+            "कौन-कौन से विभाग उपलब्ध हैं?": "HOSPITAL_FAQ",
+        }.items():
+            with self.subTest(question=question):
+                self.assertEqual(classify(question).intent, intent)

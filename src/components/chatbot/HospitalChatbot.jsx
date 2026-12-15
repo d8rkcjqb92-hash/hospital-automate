@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { useLanguage } from "../../assets/context/LanguageContext.jsx"
 import api from "../../services/api.js"
 
 // ─── constants ───────────────────────────────────────────────────────────────
@@ -23,6 +24,7 @@ function getHospitalId() {
 
 // What to tell the user when the chat request fails: sign-in problems, a
 // backend that is down, or the server's own explanation (e.g. no hospital).
+// English text; the caller translates it to the selected language.
 function chatErrorMessage(error) {
   if (error?.status === 401 || error?.status === 403) return "Please sign in to use the AI assistant."
   if (error?.isNetworkError || !error?.status) {
@@ -105,11 +107,12 @@ function ChatMessage({ message }) {
 // ─── SuggestionChips ─────────────────────────────────────────────────────────
 
 function SuggestionChips({ onSelect }) {
+  const { t } = useLanguage()
   return (
     <div className="px-4 pb-3">
-      <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-brand-400">Quick questions</p>
+      <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-brand-400">{t("Quick questions")}</p>
       <div className="flex flex-wrap gap-1.5">
-        {SUGGESTIONS.map((s) => (
+        {SUGGESTIONS.map((question) => t(question)).map((s) => (
           <button
             key={s}
             type="button"
@@ -128,6 +131,8 @@ function SuggestionChips({ onSelect }) {
 // ─── ChatWindow ──────────────────────────────────────────────────────────────
 
 function ChatWindow({ onMinimize, onClose }) {
+  // The header's English/हिंदी switch: widget text and replies both follow it.
+  const { language, t } = useLanguage()
   const [messages, setMessages] = useState([])
   const [inputValue, setInputValue] = useState("")
   const [showSuggestions, setShowSuggestions] = useState(true)
@@ -151,15 +156,15 @@ function ChatWindow({ onMinimize, onClose }) {
     const hospitalId = getHospitalId()
     setIsLoading(true)
     try {
-      const body = { message: text }
+      const body = { message: text, language }
       if (hospitalId) body.hospital_id = hospitalId
       if (conversationId) body.conversation_id = conversationId
 
       const data = await api.chatbot.chat(body)
       if (data.conversation_id && !conversationId) setConversationId(data.conversation_id)
-      addAssistantMessage(data.reply || "Sorry, I couldn't generate a response. Please try again.")
+      addAssistantMessage(data.reply || t("Sorry, I couldn't generate a response. Please try again."))
     } catch (error) {
-      addAssistantMessage(chatErrorMessage(error))
+      addAssistantMessage(t(chatErrorMessage(error)))
     } finally {
       setIsLoading(false)
     }
@@ -190,7 +195,7 @@ function ChatWindow({ onMinimize, onClose }) {
   return (
     <div
       role="dialog"
-      aria-label="Hospital Automate AI Assistant"
+      aria-label={t("Hospital Automate AI Assistant")}
       aria-modal="false"
       className="fixed right-6 bottom-24 z-50 flex w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl"
       style={{
@@ -217,18 +222,18 @@ function ChatWindow({ onMinimize, onClose }) {
           <span
             className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 bg-green-500"
             style={{ borderColor: "#154a53" }}
-            aria-label="Online"
+            aria-label={t("Online")}
           />
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold leading-tight text-white">Hospital Automate AI</p>
-          <p className="text-[11px] text-brand-300">Your Hospital Assistant</p>
+          <p className="text-[11px] text-brand-300">{t("Your Hospital Assistant")}</p>
         </div>
         <button
           type="button"
           onClick={onMinimize}
           className="rounded-lg p-1.5 text-brand-300 transition-colors hover:bg-white/10 hover:text-white"
-          aria-label="Minimize chat"
+          aria-label={t("Minimize chat")}
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
             <path d="M2 7h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -238,7 +243,7 @@ function ChatWindow({ onMinimize, onClose }) {
           type="button"
           onClick={onClose}
           className="rounded-lg p-1.5 text-brand-300 transition-colors hover:bg-white/10 hover:text-white"
-          aria-label="Close chat"
+          aria-label={t("Close chat")}
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
             <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -268,9 +273,9 @@ function ChatWindow({ onMinimize, onClose }) {
             }}
           >
             <p className="text-[13px] leading-relaxed text-white">
-              👋 Hello! Welcome to <strong>Hospital Automate</strong>.
+              👋 {t("Hello! Welcome to Hospital Automate.")}
             </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-brand-200">How can I help you today?</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-brand-200">{t("How can I help you today?")}</p>
           </div>
         </div>
 
@@ -292,7 +297,7 @@ function ChatWindow({ onMinimize, onClose }) {
                 border: "1px solid rgba(174,221,224,0.12)",
                 borderRadius: "4px 16px 16px 16px",
               }}
-              aria-label="AI is typing"
+              aria-label={t("AI is typing")}
             >
               {[0, 1, 2].map((i) => (
                 <span
@@ -320,9 +325,9 @@ function ChatWindow({ onMinimize, onClose }) {
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ask anything about your hospital…"
+          placeholder={t("Ask anything about your hospital…")}
           className="flex-1 rounded-full bg-white/10 px-4 py-2 text-[13px] text-white placeholder-brand-400 outline-none ring-1 ring-brand-700/60 transition-all focus:ring-brand-500"
-          aria-label="Type your message"
+          aria-label={t("Type your message")}
         />
         <button
           type="button"
@@ -330,7 +335,7 @@ function ChatWindow({ onMinimize, onClose }) {
           disabled={!inputValue.trim() || isLoading}
           className="flex size-9 shrink-0 items-center justify-center rounded-full transition-all hover:brightness-110 active:scale-95 disabled:opacity-40"
           style={{ background: "linear-gradient(135deg,#258893,#186d79)" }}
-          aria-label="Send message"
+          aria-label={t("Send message")}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M14.5 8L2 1.5l2.5 6.5-2.5 6.5L14.5 8z" fill="white" />
@@ -344,6 +349,7 @@ function ChatWindow({ onMinimize, onClose }) {
 // ─── HospitalChatbot (public export) ─────────────────────────────────────────
 
 export default function HospitalChatbot() {
+  const { t } = useLanguage()
   const [isOpen, setIsOpen] = useState(false)
   const [isMinimized, setIsMinimized] = useState(false)
 
@@ -368,7 +374,7 @@ export default function HospitalChatbot() {
             background: "linear-gradient(135deg,#258893,#186d79)",
             border: "1px solid rgba(174,221,224,0.2)",
           }}
-          aria-label="Expand Hospital Automate AI chat"
+          aria-label={t("Expand Hospital Automate AI chat")}
         >
           <RobotAvatar size={20} />
           <span className="text-[13px] font-medium text-white">Hospital Automate AI</span>
@@ -385,7 +391,7 @@ export default function HospitalChatbot() {
           background: "linear-gradient(135deg,#258893 0%,#186d79 50%,#155964 100%)",
           boxShadow: "0 8px 32px rgba(21,89,100,0.5),0 0 0 3px rgba(174,221,224,0.18)",
         }}
-        aria-label={isOpen ? "Close AI assistant" : "Open AI assistant"}
+        aria-label={t(isOpen ? "Close AI assistant" : "Open AI assistant")}
         aria-expanded={isOpen}
       >
         {isOpen ? (

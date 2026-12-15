@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 
 class ChatView(APIView):
-    """Main chat endpoint. POST {message, conversation_id?, hospital_id?}.
+    """Main chat endpoint. POST {message, conversation_id?, hospital_id?, language?}.
 
     Throttled at the 'ai' scope (30/minute) via DEFAULT_THROTTLE_CLASSES in
     DRF settings.  The view does not override throttle_classes so that the
@@ -65,6 +65,7 @@ class ChatView(APIView):
             hospital_id=hospital_id,
             user_message=user_message,
             conversation_id=str(conversation_id) if conversation_id else None,
+            language=data["language"],
         )
 
         reply_serializer = ChatReplySerializer(data=result)

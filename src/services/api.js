@@ -375,7 +375,7 @@ function jsonBody(data) {
 }
 
 const api = {
-  // POST /api/chatbot/chat/ {message, hospital_id?, conversation_id?}:
+  // POST /api/chatbot/chat/ {message, hospital_id?, conversation_id?, language?}:
   // the hospital assistant; answers {reply, conversation_id, intent, suggested_questions}.
   chatbot: {
     chat: async (data) =>
