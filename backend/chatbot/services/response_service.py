@@ -277,9 +277,8 @@ def generate_reply(
     reply_text, provider = llm_reply.text, llm_reply.provider
     if llm_reply.is_fallback:
         # No model answered: reply from the caller's own records instead of an error.
-        data_reply = build_data_reply(intent, user, hospital_id, user_message)
-        if data_reply:
-            reply_text, provider = data_reply, "data"
+        reply_text = build_data_reply(intent, user, hospital_id, user_message)
+        provider = "data"
     _persist_turn(
         conversation,
         user_message,

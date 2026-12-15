@@ -7,7 +7,7 @@ saying it cannot connect.
 from __future__ import annotations
 
 import re
-from typing import Callable, Optional
+from typing import Callable
 
 from chatbot.services.data_service import (
     get_doctors,
@@ -24,6 +24,19 @@ _PAID_STATUSES = frozenset({"paid", "settled", "closed", "cancelled", "refunded"
 _NO_PATIENT_RECORD = (
     "I couldn't find a patient record linked to your account at this hospital, "
     "so I can't show personal details. Please contact the front desk."
+)
+
+
+_CAN_HELP_WITH = (
+    "I can show your appointments, bills, prescriptions and lab tests, "
+    "list available doctors, or share the hospital's departments and contact details."
+)
+# "पता" (address) must not match inside "अस्पताल" (hospital).
+# The hospital facts on record; anything else asked about the hospital is not answered by them.
+_HOSPITAL_FACTS = re.compile(
+    r"depart|service|facilit|address|locat|where|direct|reach|\bmap\b|contact|phone|emerg"
+    r"|विभाग|सुविधा|(?<!्)पता|कहा[ंँ]|फोन|फ़ोन|नंबर|\b(?:vibhag|suvidha|kaha|pata)",
+    re.I,
 )
 
 
@@ -141,16 +154,26 @@ def _hospital_reply(_user, hospital_id: int, _message: str) -> str:
     return "\n".join(parts)
 
 
+def _no_information_reply(_user, hospital_id: int, _message: str) -> str:
+    hosp = get_hospital_context(hospital_id)
+    phone = f" on {hosp.phone}" if hosp and hosp.phone else ""
+    return f"I don't have information on that. Please ask the front desk{phone}. {_CAN_HELP_WITH}"
+
+
+def _hospital_question_reply(user, hospital_id: int, message: str) -> str:
+    """Hospital details when they answer the question; otherwise say so (e.g. visiting hours)."""
+    if _HOSPITAL_FACTS.search(message):
+        return _hospital_reply(user, hospital_id, message)
+    return _no_information_reply(user, hospital_id, message)
+
+
 def _cancel_or_reschedule_reply(user, hospital_id: int, message: str) -> str:
     listing = _appointments_reply(user, hospital_id, message)
     return listing + "\nTo cancel or reschedule, open the Appointments page and choose the appointment."
 
 
 def _greeting_reply(_user, hospital_id: int, _message: str) -> str:
-    return (
-        f"Hello! Welcome to {_hospital_name(hospital_id)}. I can show your appointments, "
-        "bills, prescriptions and lab tests, list available doctors, or share hospital details."
-    )
+    return f"Hello! Welcome to {_hospital_name(hospital_id)}. {_CAN_HELP_WITH}"
 
 
 _HANDLERS: dict[str, Callable[[object, int, str], str]] = {
@@ -164,15 +187,12 @@ _HANDLERS: dict[str, Callable[[object, int, str], str]] = {
     Intent.PRESCRIPTION_HISTORY: _prescriptions_reply,
     Intent.LAB_RESULTS: _lab_reply,
     Intent.PATIENT_PROFILE: _profile_reply,
-    Intent.HOSPITAL_LOCATION: _hospital_reply,
-    Intent.HOSPITAL_FAQ: _hospital_reply,
+    Intent.HOSPITAL_LOCATION: _hospital_question_reply,
+    Intent.HOSPITAL_FAQ: _hospital_question_reply,
     Intent.GENERAL_GREETING: _greeting_reply,
 }
 
 
-def build_data_reply(intent: str, user, hospital_id: int, user_message: str) -> Optional[str]:
-    """Answer from the caller's records for a known intent; None when there is no handler."""
-    handler = _HANDLERS.get(intent)
-    if handler is None:
-        return None
-    return handler(user, hospital_id, user_message)
+def build_data_reply(intent: str, user, hospital_id: int, user_message: str) -> str:
+    """Answer from the caller's records, or say plainly that the information is not available."""
+    return _HANDLERS.get(intent, _no_information_reply)(user, hospital_id, user_message)

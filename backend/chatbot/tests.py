@@ -528,11 +528,11 @@ class TestDataReplyWhenLLMUnavailable(TestCase):
         self.assertIn("City Care", data["reply"])
 
     @patch("chatbot.services.response_service.call_llm")
-    def test_unknown_intent_keeps_llm_fallback_text(self, mock_llm):
-        from chatbot.services.llm_service import PROVIDER_UNAVAILABLE
+    def test_unknown_question_says_what_the_assistant_can_do(self, mock_llm):
         mock_llm.return_value = _unavailable_llm()
-        data = self._ask("zzqx")
-        self.assertEqual(data["reply"], PROVIDER_UNAVAILABLE)
+        data = self._ask("Can I bring my dog?")
+        self.assertIn("don't have information on that", data["reply"])
+        self.assertIn("appointments", data["reply"])
 
     @patch("chatbot.services.response_service.call_llm")
     def test_real_llm_reply_is_not_replaced(self, mock_llm):
@@ -566,3 +566,61 @@ class TestDataReplyWhenLLMUnavailable(TestCase):
         self.assertNotIn(str(today - datetime.timedelta(days=10)), data["reply"])
         self.assertIn("Dr. Rohan Verma", data["reply"])
         self.assertNotIn("Dr. Dr", data["reply"])
+
+    def test_development_stub_text_never_reaches_the_user(self):
+        with self.settings(AI_SCRIBE_API_KEY="", AI_SCRIBE_ALLOW_MOCK_PROVIDERS=True):
+            data = self._ask("Can I bring my dog?")
+        self.assertNotIn("development mode", data["reply"])
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_questions_the_records_cannot_answer_are_not_answered_with_departments(self, mock_llm):
+        from hospital.models import Department
+        mock_llm.return_value = _unavailable_llm()
+        Department.objects.create(hospital=self.hospital, name="Cardiology")
+        for question in (
+            "What are the visiting hours?", "What are the hospital timings?", "Do you accept insurance?",
+            "अस्पताल का समय क्या है?",
+        ):
+            with self.subTest(question=question):
+                reply = self._ask(question)["reply"]
+                self.assertIn("don't have information on that", reply)
+                self.assertNotIn("Cardiology", reply)
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_department_questions_list_departments(self, mock_llm):
+        from hospital.models import Department
+        mock_llm.return_value = _unavailable_llm()
+        Department.objects.create(hospital=self.hospital, name="Cardiology")
+        for question in ("What departments are available?", "अस्पताल में कौन से विभाग हैं?"):
+            with self.subTest(question=question):
+                self.assertIn("Cardiology", self._ask(question)["reply"])
+
+
+class TestHindiIntentClassification(TestCase):
+    CASES = {
+        "BILLING_STATUS": ["मेरा बिल कितना है?", "कितना भुगतान बकाया है?", "mera kitna bakaya hai"],
+        "CHECK_APPOINTMENT": ["मेरी अपॉइंटमेंट कब है?", "meri appointment kab hai", "Is my appointment booked?"],
+        "BOOK_APPOINTMENT": ["अपॉइंटमेंट कैसे बुक करें?", "मुझे अपॉइंटमेंट चाहिए", "appointment kaise book karu"],
+        "CANCEL_APPOINTMENT": ["मेरी अपॉइंटमेंट रद्द करो"],
+        "RESCHEDULE_APPOINTMENT": ["अपॉइंटमेंट की तारीख बदलनी है"],
+        "DOCTOR_AVAILABILITY": ["कौन सा डॉक्टर उपलब्ध है?", "kaunsa doctor available hai"],
+        "FIND_DOCTOR": ["डॉक्टर दिखाओ", "doctor dikhao"],
+        "PRESCRIPTION_HISTORY": ["मेरी दवाइयां दिखाओ", "मेरा पर्चा दिखाओ", "meri dawai dikhao"],
+        "LAB_RESULTS": ["मेरी लैब रिपोर्ट दिखाओ", "मेरी जाँच रिपोर्ट", "meri lab report dikhao"],
+        "MEDICAL_ADVICE": [
+            "बुखार में कौन सी दवा लूं?", "मुझे सिर दर्द है क्या करूं", "मेरे बुखार की दवा बताओ",
+            "bukhar ki dawa batao", "मेरी दवा की खुराक कितनी है?", "डॉक्टर, कौन सी दवा लूं?",
+        ],
+        "HOSPITAL_LOCATION": ["अस्पताल का पता क्या है?", "अस्पताल कहाँ है?"],
+        "HOSPITAL_FAQ": ["कौन से विभाग हैं?"],
+        "PATIENT_PROFILE": ["मेरी प्रोफाइल दिखाओ"],
+        "GENERAL_GREETING": ["नमस्ते"],
+        "UNKNOWN": ["बिल्कुल", "मुझे पता नहीं"],
+    }
+
+    def test_hindi_and_hinglish_questions_get_the_right_intent(self):
+        from chatbot.services.intent_service import classify
+        for intent, questions in self.CASES.items():
+            for question in questions:
+                with self.subTest(question=question):
+                    self.assertEqual(classify(question).intent, intent)
