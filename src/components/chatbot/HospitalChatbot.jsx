@@ -94,7 +94,7 @@ function ChatMessage({ message }) {
                 }
           }
         >
-          <p className="text-[13px] leading-relaxed text-white">{message.text}</p>
+          <p className="text-[13px] leading-relaxed whitespace-pre-line text-white">{message.text}</p>
         </div>
         <span className="text-[10px] text-brand-400">{time}</span>
       </div>
