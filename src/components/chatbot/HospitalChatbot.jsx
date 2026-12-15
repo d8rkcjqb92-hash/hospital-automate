@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import api from "../../services/api.js"
 
 // ─── constants ───────────────────────────────────────────────────────────────
 
@@ -10,8 +11,6 @@ const SUGGESTIONS = [
   "What departments are available?",
 ]
 
-const API_BASE = "/api"
-
 function getHospitalId() {
   try {
     const saved = JSON.parse(localStorage.getItem("selectedHospital") || "null")
@@ -20,6 +19,16 @@ function getHospitalId() {
   } catch {
     return null
   }
+}
+
+// What to tell the user when the chat request fails: sign-in problems, a
+// backend that is down, or the server's own explanation (e.g. no hospital).
+function chatErrorMessage(error) {
+  if (error?.status === 401 || error?.status === 403) return "Please sign in to use the AI assistant."
+  if (error?.isNetworkError || !error?.status) {
+    return "I can't reach the hospital server right now. Please try again in a moment."
+  }
+  return error.message || "Sorry, something went wrong. Please try again."
 }
 
 // ─── RobotAvatar ─────────────────────────────────────────────────────────────
@@ -146,28 +155,11 @@ function ChatWindow({ onMinimize, onClose }) {
       if (hospitalId) body.hospital_id = hospitalId
       if (conversationId) body.conversation_id = conversationId
 
-      const resp = await fetch(`${API_BASE}/chatbot/chat/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(body),
-      })
-
-      if (!resp.ok) {
-        const isAuthError = resp.status === 401 || resp.status === 403
-        addAssistantMessage(
-          isAuthError
-            ? "Please sign in to use the AI assistant."
-            : "I'm having trouble connecting right now. Please try again shortly.",
-        )
-        return
-      }
-
-      const data = await resp.json()
+      const data = await api.chatbot.chat(body)
       if (data.conversation_id && !conversationId) setConversationId(data.conversation_id)
       addAssistantMessage(data.reply || "Sorry, I couldn't generate a response. Please try again.")
-    } catch {
-      addAssistantMessage("Network error. Please check your connection and try again.")
+    } catch (error) {
+      addAssistantMessage(chatErrorMessage(error))
     } finally {
       setIsLoading(false)
     }

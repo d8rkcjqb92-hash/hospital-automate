@@ -460,3 +460,109 @@ class TestLLMReplyStructure(TestCase):
         self.assertIn("conversation_id", data)
         self.assertIn("intent", data)
         self.assertEqual(data["reply"], "Welcome to the hospital chatbot!")
+
+
+# ---------------------------------------------------------------------------
+# Data-grounded replies when no AI model answers
+# ---------------------------------------------------------------------------
+
+def _unavailable_llm():
+    from chatbot.services.llm_service import LLMReply, PROVIDER_UNAVAILABLE
+    return LLMReply(text=PROVIDER_UNAVAILABLE, is_fallback=True)
+
+
+class TestDataReplyWhenLLMUnavailable(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.hospital = _make_hospital(name="City Care")
+        self.user, self.patient = _make_patient_user(self.hospital)
+        self.client.force_authenticate(user=self.user)
+
+    def _ask(self, message):
+        resp = self.client.post(
+            CHAT_URL, {"message": message, "hospital_id": self.hospital.pk}, format="json"
+        )
+        self.assertEqual(resp.status_code, 200)
+        return resp.json()
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_billing_question_lists_patient_invoices(self, mock_llm):
+        from billing.models import Invoice
+        mock_llm.return_value = _unavailable_llm()
+        Invoice.objects.create(
+            patient=self.patient, hospital=self.hospital, invoice_number="INV-77", total="1500.00", status="Unpaid"
+        )
+        data = self._ask("What is my current billing status?")
+        self.assertEqual(data["intent"], "BILLING_STATUS")
+        self.assertIn("INV-77", data["reply"])
+        self.assertIn("1 invoice(s) not yet fully paid", data["reply"])
+        self.assertNotIn("trouble connecting", data["reply"])
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_billing_question_without_invoices_says_nothing_due(self, mock_llm):
+        mock_llm.return_value = _unavailable_llm()
+        data = self._ask("What is my current billing status?")
+        self.assertIn("no invoices", data["reply"])
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_other_patients_invoices_are_never_shown(self, mock_llm):
+        from billing.models import Invoice
+        mock_llm.return_value = _unavailable_llm()
+        _other_user, other_patient = _make_patient_user(self.hospital)
+        Invoice.objects.create(
+            patient=other_patient, hospital=self.hospital, invoice_number="INV-OTHER", total="9.00"
+        )
+        data = self._ask("Show my bill")
+        self.assertNotIn("INV-OTHER", data["reply"])
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_appointment_question_without_appointments(self, mock_llm):
+        mock_llm.return_value = _unavailable_llm()
+        data = self._ask("Show my upcoming appointments.")
+        self.assertIn("no upcoming appointments", data["reply"])
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_greeting_names_the_hospital(self, mock_llm):
+        mock_llm.return_value = _unavailable_llm()
+        data = self._ask("Hello")
+        self.assertIn("City Care", data["reply"])
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_unknown_intent_keeps_llm_fallback_text(self, mock_llm):
+        from chatbot.services.llm_service import PROVIDER_UNAVAILABLE
+        mock_llm.return_value = _unavailable_llm()
+        data = self._ask("zzqx")
+        self.assertEqual(data["reply"], PROVIDER_UNAVAILABLE)
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_real_llm_reply_is_not_replaced(self, mock_llm):
+        from chatbot.services.llm_service import LLMReply
+        mock_llm.return_value = LLMReply(text="From the model.", provider="openai_compatible", model="m")
+        data = self._ask("What is my current billing status?")
+        self.assertEqual(data["reply"], "From the model.")
+
+    def test_staff_without_patient_record_gets_clear_message(self):
+        staff = _make_staff_user(self.hospital)
+        self.client.force_authenticate(user=staff)
+        with patch("chatbot.services.response_service.call_llm", return_value=_unavailable_llm()):
+            data = self._ask("What is my current billing status?")
+        self.assertIn("couldn't find a patient record", data["reply"])
+
+    @patch("chatbot.services.response_service.call_llm")
+    def test_upcoming_appointments_skip_past_dates_and_double_dr(self, mock_llm):
+        import datetime
+        from appointments.models import Appointment
+        from doctors.models import Doctor
+        mock_llm.return_value = _unavailable_llm()
+        doctor = Doctor.objects.create(hospital=self.hospital, name="Dr Rohan Verma", specialization="Orthopaedics")
+        today = datetime.date.today()
+        for days, time in ((-10, "09:00"), (5, "11:30")):
+            Appointment.objects.create(
+                patient=self.patient, hospital=self.hospital, doctor=doctor,
+                appointment_date=today + datetime.timedelta(days=days), appointment_time=time, status="Scheduled",
+            )
+        data = self._ask("Show my upcoming appointments.")
+        self.assertIn(str(today + datetime.timedelta(days=5)), data["reply"])
+        self.assertNotIn(str(today - datetime.timedelta(days=10)), data["reply"])
+        self.assertIn("Dr. Rohan Verma", data["reply"])
+        self.assertNotIn("Dr. Dr", data["reply"])

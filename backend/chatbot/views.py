@@ -51,7 +51,7 @@ class ChatView(APIView):
         hospital_id = data.get("hospital_id") or get_request_hospital_id(request)
         if not hospital_id:
             return Response(
-                {"detail": "hospital_id is required (pass in body, X-Hospital-ID header, or query param)."},
+                {"detail": "Please select a hospital first, then ask again."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

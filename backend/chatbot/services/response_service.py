@@ -25,6 +25,7 @@ from chatbot.services.data_service import (
     get_doctors,
     user_belongs_to_hospital,
 )
+from chatbot.services.fallback_service import build_data_reply
 from chatbot.services.intent_service import Intent, classify, extract_doctor_specialization
 from chatbot.services.llm_service import call_llm
 from users.permissions import get_linked_patient
@@ -273,18 +274,24 @@ def generate_reply(
             system_prompt = system_prompt + "\n\n" + doctors_section
 
     llm_reply = call_llm(system_prompt, history, user_message)
+    reply_text, provider = llm_reply.text, llm_reply.provider
+    if llm_reply.is_fallback:
+        # No model answered: reply from the caller's own records instead of an error.
+        data_reply = build_data_reply(intent, user, hospital_id, user_message)
+        if data_reply:
+            reply_text, provider = data_reply, "data"
     _persist_turn(
         conversation,
         user_message,
-        llm_reply.text,
+        reply_text,
         intent,
-        provider=llm_reply.provider,
+        provider=provider,
         model=llm_reply.model,
         latency_ms=llm_reply.latency_ms,
     )
 
     return {
-        "reply": llm_reply.text,
+        "reply": reply_text,
         "conversation_id": str(conversation.id),
         "intent": intent,
         "suggested_questions": _suggest_follow_ups(intent),

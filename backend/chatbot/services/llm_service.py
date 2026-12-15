@@ -125,4 +125,6 @@ def _mock_reply(user_message: str) -> LLMReply:
         provider="mock",
         model="mock",
         latency_ms=10,
+        # No real model answered, so callers may substitute a data-grounded reply.
+        is_fallback=True,
     )
