@@ -59,8 +59,11 @@ abstract final class AppColors {
   static const canvasTop = Color(0xFF004A4B);
   static const canvasBottom = Color(0xFF004D4F);
 
-  /// Fine light dot grid over the canvas: rgb(160 235 238 / 0.16).
-  static const canvasDot = Color(0x29A0EBEE);
+  /// Fine light dot grid over the canvas: rgb(190 246 248 / 0.8).
+  static const canvasDot = Color(0xCCBEF6F8);
+
+  /// The same dots lit up near the pointer: rgb(200 252 254 / 0.95).
+  static const canvasDotLit = Color(0xF2C8FCFE);
 
   /// Text written straight on the canvas.
   static const onCanvas = Color(0xFFFFFFFF);

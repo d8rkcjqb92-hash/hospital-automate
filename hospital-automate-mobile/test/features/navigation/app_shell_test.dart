@@ -4,6 +4,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hms_mobile/core/localization/locale_controller.dart';
+import 'package:hms_mobile/features/dashboard/guest_home.dart';
 import 'package:hms_mobile/features/navigation/sidebar.dart';
 
 import '../../support/test_app.dart';
@@ -58,7 +59,7 @@ void main() {
 
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
-      expect(find.text('Your care, organised in one place'), findsOneWidget);
+      expect(find.byType(GuestHome), findsOneWidget);
     },
   );
 
@@ -143,7 +144,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(services.locale.language, AppLanguage.hi);
-    expect(find.text('आपकी देखभाल, एक ही जगह व्यवस्थित'), findsOneWidget);
+    // A phone draws the photo instead of the title, but still announces it.
+    expect(
+      find.bySemanticsLabel('आपकी देखभाल, एक ही जगह व्यवस्थित'),
+      findsOneWidget,
+    );
     expect(find.text('स्टाफ़ साइन इन'), findsWidgets);
   });
 
@@ -193,6 +198,6 @@ void main() {
   testWidgets('an unknown path falls back to Home', (tester) async {
     await pumpApp(tester, testServices(), location: '/no-such-page');
 
-    expect(find.text('Your care, organised in one place'), findsOneWidget);
+    expect(find.byType(GuestHome), findsOneWidget);
   });
 }

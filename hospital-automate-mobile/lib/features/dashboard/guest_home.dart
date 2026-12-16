@@ -56,18 +56,17 @@ class GuestHome extends StatelessWidget {
 
 /// GuestHome.css `.guest-hero`: deep teal gradient with a soft glow on the
 /// right, a fine white dot grid, a cyan edge, and the doctor photo fading in
-/// at the bottom right.
+/// at the bottom right. A phone shows only the buttons on the left and the
+/// doctor on the right; the welcome text needs a wider screen.
 class _Hero extends StatelessWidget {
   const _Hero();
 
-  /// Photo height on the web (`h-[340px]`) and on a phone.
+  /// Photo height on the web (`h-[340px]`).
   static const _photoHeightWide = 340.0;
-  static const _photoHeightNarrow = 210.0;
 
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= AppBreakpoints.sm;
-    final text = _HeroText(wide: wide);
     return DecoratedBox(
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.all(Radius.circular(AppRadii.xxxl)),
@@ -99,40 +98,60 @@ class _Hero extends StatelessWidget {
                         padding: const EdgeInsets.fromLTRB(42, 62, 40, 30),
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 700),
-                          child: text,
+                          child: const _HeroText(),
                         ),
                       ),
                     ],
                   ),
                 )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.x6,
-                        AppSpacing.x10,
-                        AppSpacing.x6,
-                        0,
-                      ),
-                      child: text,
-                    ),
-                    const Align(
-                      alignment: Alignment.bottomRight,
-                      child: _DoctorPhoto(height: _photoHeightNarrow),
-                    ),
-                  ],
-                ),
+              : const _PhoneHero(),
         ),
       ),
     );
   }
 }
 
-class _HeroText extends StatelessWidget {
-  const _HeroText({required this.wide});
+/// The phone hero: the buttons on the left, the doctor on the right.
+/// The title is not drawn, but screen readers still announce it.
+class _PhoneHero extends StatelessWidget {
+  const _PhoneHero();
 
-  final bool wide;
+  static const _height = 220.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: _height,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(width: AppSpacing.x4),
+          Expanded(
+            flex: 11,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.x3,
+              children: _heroButtons(context, large: false),
+            ),
+          ),
+          Expanded(
+            flex: 9,
+            child: Semantics(
+              header: true,
+              image: true,
+              label: context.l10n.guestTitle,
+              child: const _DoctorPhotoCropped(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroText extends StatelessWidget {
+  const _HeroText();
 
   @override
   Widget build(BuildContext context) {
@@ -143,62 +162,94 @@ class _HeroText extends StatelessWidget {
         Text(
           l10n.guestEyebrow.toUpperCase(),
           style: AppTypography.style(
-            wide ? 15 : 12,
+            15,
             weight: FontWeight.w600,
             color: AppColors.heroEyebrow,
-            letterSpacing: wide ? 1.8 : 1.44,
+            letterSpacing: 1.8,
           ),
         ),
-        SizedBox(height: wide ? 18 : AppSpacing.x3),
+        const SizedBox(height: 18),
         Semantics(
           header: true,
           child: Text(
             l10n.guestTitle,
             style: AppTypography.style(
-              wide ? 44 : 30,
+              44,
               weight: FontWeight.w700,
-              height: wide ? 52 : 37.5,
+              height: 52,
               color: Colors.white,
-              letterSpacing: wide ? -1.1 : -0.75,
+              letterSpacing: -1.1,
             ),
           ),
         ),
-        SizedBox(height: wide ? 14 : AppSpacing.x4),
+        const SizedBox(height: 14),
         Text(
           l10n.guestBody,
-          style: AppTypography.style(
-            wide ? 19 : 15,
-            height: wide ? 31 : 28,
-            color: AppColors.heroBody,
-          ),
+          style: AppTypography.style(19, height: 31, color: AppColors.heroBody),
         ),
-        SizedBox(height: wide ? 24 : 28),
+        const SizedBox(height: 24),
         Wrap(
-          spacing: wide ? AppSpacing.x5 : AppSpacing.x3,
+          spacing: AppSpacing.x5,
           runSpacing: AppSpacing.x3,
-          children: [
-            _HeroButton(
-              label: l10n.bookAppointment,
-              icon: LucideIcons.calendarPlus,
-              primary: true,
-              large: wide,
-              onTap: () => context.go(AppRoutes.patientLogin),
-            ),
-            _HeroButton(
-              label: l10n.patientSignIn,
-              icon: LucideIcons.logIn,
-              large: wide,
-              onTap: () => context.go(AppRoutes.patientLogin),
-            ),
-            _HeroButton(
-              label: l10n.staffSignIn,
-              icon: LucideIcons.logIn,
-              large: wide,
-              onTap: () => context.go(AppRoutes.staffLogin),
-            ),
-          ],
+          children: _heroButtons(context, large: true),
         ),
       ],
+    );
+  }
+}
+
+List<Widget> _heroButtons(BuildContext context, {required bool large}) {
+  final l10n = context.l10n;
+  return [
+    _HeroButton(
+      label: l10n.bookAppointment,
+      icon: LucideIcons.calendarPlus,
+      primary: true,
+      large: large,
+      onTap: () => context.go(AppRoutes.patientLogin),
+    ),
+    _HeroButton(
+      label: l10n.patientSignIn,
+      icon: LucideIcons.logIn,
+      large: large,
+      onTap: () => context.go(AppRoutes.patientLogin),
+    ),
+    _HeroButton(
+      label: l10n.staffSignIn,
+      icon: LucideIcons.logIn,
+      large: large,
+      onTap: () => context.go(AppRoutes.staffLogin),
+    ),
+  ];
+}
+
+const _doctorPhoto = 'assets/images/hero-doctor.webp';
+
+/// The photo cropped around the doctor to fill its space, its left edge
+/// fading into the hero next to the buttons.
+class _DoctorPhotoCropped extends StatelessWidget {
+  const _DoctorPhotoCropped();
+
+  /// The doctor stands left of the photo's centre; this also keeps the
+  /// cross on the right out of the crop.
+  static const _doctorAlignment = Alignment(-0.45, 0);
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) => const LinearGradient(
+          colors: [Color(0x00000000), Color(0xFF000000)],
+          stops: [0, 0.2],
+        ).createShader(bounds),
+        child: Image.asset(
+          _doctorPhoto,
+          fit: BoxFit.cover,
+          alignment: _doctorAlignment,
+          filterQuality: FilterQuality.medium,
+        ),
+      ),
     );
   }
 }
@@ -229,7 +280,7 @@ class _DoctorPhoto extends StatelessWidget {
               stops: [0, 0.06],
             ).createShader(bounds),
             child: Image.asset(
-              'assets/images/hero-doctor.webp',
+              _doctorPhoto,
               height: height,
               fit: BoxFit.contain,
               filterQuality: FilterQuality.medium,
@@ -343,25 +394,26 @@ class _HeroButton extends StatelessWidget {
           height: large ? 55 : 44,
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: large ? (primary ? 22 : 26) : AppSpacing.x5,
+              horizontal: large ? (primary ? 22 : 26) : AppSpacing.x3,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: primary ? 20 : 19, color: foreground),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
+            // Shrinks rather than cuts off a long or enlarged label.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: primary ? 20 : 19, color: foreground),
+                  const SizedBox(width: 10),
+                  Text(
                     label,
-                    overflow: TextOverflow.ellipsis,
                     style: AppTypography.style(
                       large ? (primary ? 17 : 16) : 14,
                       weight: FontWeight.w600,
                       color: foreground,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
