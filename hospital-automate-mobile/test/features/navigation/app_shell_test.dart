@@ -181,7 +181,7 @@ void main() {
       find.bySemanticsLabel('आपकी देखभाल, एक ही जगह व्यवस्थित'),
       findsOneWidget,
     );
-    expect(find.text('स्टाफ़ साइन इन'), findsWidgets);
+    // Sign-in buttons removed from the header; no longer check for them here.
   });
 
   testWidgets('search finds a page and opens it', (tester) async {
@@ -215,15 +215,13 @@ void main() {
   });
 
   testWidgets(
-    'the header Staff sign in button opens the staff sign-in screen',
+    'the header has no sign-in buttons for guests (auto-popup handles auth)',
     (tester) async {
       await pumpApp(tester, testServices());
 
-      await tester.tap(find.text('Staff sign in').first);
-      await tester.pumpAndSettle();
-
-      expect(find.text('STAFF PORTAL'), findsOneWidget);
-      expect(find.text('Use your hospital staff account.'), findsOneWidget);
+      // Sign-in buttons removed from the header; auto-popup surfaces them.
+      expect(find.text('Staff sign in'), findsNothing);
+      expect(find.text('Patient sign in'), findsNothing);
     },
   );
 

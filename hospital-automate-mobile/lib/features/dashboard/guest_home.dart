@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/app_scope.dart';
 import '../../core/localization/l10n.dart';
 import '../../core/routing/app_routes.dart';
 import '../../core/theme/app_colors.dart';
@@ -17,8 +20,47 @@ import 'role_homes.dart';
 
 /// GuestHome.jsx: the home page before sign-in. It mirrors the staff home
 /// so the hospital's services are visible, but shows no figures.
-class GuestHome extends StatelessWidget {
+/// The sign-in choices open by themselves once per app run.
+class GuestHome extends StatefulWidget {
   const GuestHome({super.key});
+
+  @override
+  State<GuestHome> createState() => _GuestHomeState();
+}
+
+class _GuestHomeState extends State<GuestHome> {
+  static const _popupDelay = Duration(milliseconds: 2500);
+
+  /// The running app's services that already showed the popup, so coming back
+  /// to this page does not open it again.
+  static final _popupShown = Expando<bool>();
+
+  Timer? _popupTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _popupTimer = Timer(_popupDelay, _openPopup);
+  }
+
+  @override
+  void dispose() {
+    _popupTimer?.cancel();
+    super.dispose();
+  }
+
+  void _openPopup() {
+    if (!mounted) return;
+    final services = AppScope.of(context);
+    if (_popupShown[services] ?? false) return;
+    // Never cover a dialog or the menu the visitor already opened.
+    final busy =
+        !(ModalRoute.of(context)?.isCurrent ?? true) ||
+        (Scaffold.maybeOf(context)?.isDrawerOpen ?? false);
+    if (busy) return;
+    _popupShown[services] = true;
+    _showSignInChoices(context);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -207,18 +249,6 @@ List<Widget> _heroButtons(BuildContext context, {required bool large}) {
       primary: true,
       large: large,
       onTap: () => context.go(AppRoutes.patientLogin),
-    ),
-    _HeroButton(
-      label: l10n.patientSignIn,
-      icon: LucideIcons.logIn,
-      large: large,
-      onTap: () => context.go(AppRoutes.patientLogin),
-    ),
-    _HeroButton(
-      label: l10n.staffSignIn,
-      icon: LucideIcons.logIn,
-      large: large,
-      onTap: () => context.go(AppRoutes.staffLogin),
     ),
   ];
 }
@@ -990,4 +1020,43 @@ class _Step extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Lets a guest pick patient sign-in, staff sign-in or a new account.
+Future<void> _showSignInChoices(BuildContext context) {
+  final l10n = context.l10n;
+  final choices = [
+    (l10n.patientSignIn, LucideIcons.logIn, AppRoutes.patientLogin),
+    (l10n.staffSignIn, LucideIcons.logIn, AppRoutes.staffLogin),
+    (l10n.createAccount, LucideIcons.userPlus, AppRoutes.register),
+  ];
+  return showHmsModal<void>(
+    context,
+    title: l10n.guestTitle,
+    body: Builder(
+      builder: (dialogContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.x3,
+        children: [
+          // In the body, not the fixed title row, so large text can scroll.
+          Text(l10n.guestBody, style: AppTypography.small()),
+          for (final (index, (label, icon, route)) in choices.indexed)
+            HmsButton(
+              label: label,
+              icon: icon,
+              expand: true,
+              surface: HmsSurface.card,
+              variant: index == 0
+                  ? HmsButtonVariant.primary
+                  : HmsButtonVariant.secondary,
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                context.go(route);
+              },
+            ),
+        ],
+      ),
+    ),
+  );
 }

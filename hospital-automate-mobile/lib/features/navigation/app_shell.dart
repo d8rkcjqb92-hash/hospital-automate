@@ -72,8 +72,6 @@ class _AppShellState extends State<AppShell> {
               ? null
               : () => _scaffoldKey.currentState?.openDrawer(),
           onNavigate: (item) => _go(item.path),
-          onSignIn: (staff) =>
-              _go(staff ? AppRoutes.staffLogin : AppRoutes.patientLogin),
           onSignOut: () => _signOut(services),
           onOpenSettings: () => _go(AppRoutes.settings),
           onSelectHospital: services.session.selectHospital,

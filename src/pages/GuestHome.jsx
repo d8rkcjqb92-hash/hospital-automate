@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { SignInLink } from "../components/auth/SignInDialog.jsx"
+import { useEffect, useState } from "react"
+import { SignInLink, useOpenSignIn } from "../components/auth/SignInDialog.jsx"
 import {
   BedDouble,
   CalendarCheck,
@@ -82,13 +82,31 @@ const STEPS = [
 
 const primaryLink =
   "inline-flex h-11 items-center gap-2.5 rounded-[10px] bg-[#ffffff] px-5 text-sm font-semibold text-[#0a4f55] shadow-[0_6px_16px_-8px_rgb(0_0_0/0.5)] hover:bg-[#e6f7f8] sm:h-[55px] sm:px-[22px] sm:text-[17px]"
-const outlineLink =
-  "inline-flex h-11 items-center gap-2.5 rounded-[10px] border border-white/35 bg-white/[0.04] px-5 text-sm font-semibold text-white hover:bg-white/10 sm:h-[55px] sm:px-[26px] sm:text-[16px]"
+/* Sign-in opens by itself once per visit (browser tab), after this delay. */
+const SIGN_IN_POPUP_DELAY_MS = 2500
+const SIGN_IN_POPUP_KEY = "hms.guestSignInPopupShown"
+
+function useSignInPopup() {
+  const openSignIn = useOpenSignIn()
+
+  useEffect(() => {
+    if (sessionStorage.getItem(SIGN_IN_POPUP_KEY)) return undefined
+    const timer = setTimeout(() => {
+      // Never replace a dialog the visitor already has open: another sign-in
+      // form, a department message, the menu or the chat.
+      if (document.querySelector("[role='dialog']")) return
+      sessionStorage.setItem(SIGN_IN_POPUP_KEY, "1")
+      openSignIn("/patient-login")
+    }, SIGN_IN_POPUP_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [openSignIn])
+}
 
 function GuestHome() {
   const { t } = useLanguage()
   const [locked, setLocked] = useState(null)
   const roles = locked ? eligibleRolesFor(locked.module) : []
+  useSignInPopup()
 
   return (
     <div className="space-y-8">
@@ -110,12 +128,6 @@ function GuestHome() {
         <div className="mt-7 flex flex-wrap gap-3 sm:mt-[24px] sm:gap-5">
           <SignInLink to="/patient-login?next=book" className={primaryLink}>
             <CalendarPlus size={20} aria-hidden="true" />{" "}{t("Book appointment")}
-          </SignInLink>
-          <SignInLink to="/patient-login" className={outlineLink}>
-            <LogIn size={19} aria-hidden="true" />{" "}{t("Patient sign in")}
-          </SignInLink>
-          <SignInLink to="/staff-login" className={outlineLink}>
-            <LogIn size={19} aria-hidden="true" />{" "}{t("Staff sign in")}
           </SignInLink>
         </div>
         </div>

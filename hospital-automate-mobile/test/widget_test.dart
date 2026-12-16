@@ -17,12 +17,11 @@ void main() {
         of: find.byType(GuestHome),
         matching: find.byType(Image),
       );
-      for (final label in ['Book appointment', 'Patient sign in']) {
-        expect(
-          tester.getRect(find.text(label)).right,
-          lessThan(tester.getRect(photo).left),
-        );
-      }
+      // Only "Book appointment" remains; sign-in buttons moved to auto-popup.
+      expect(
+        tester.getRect(find.text('Book appointment')).right,
+        lessThan(tester.getRect(photo).left),
+      );
     },
   );
 
@@ -40,7 +39,8 @@ void main() {
     await pumpApp(tester, testServices());
 
     expect(find.byType(GuestHome), findsOneWidget);
-    expect(find.text('Staff sign in'), findsWidgets);
+    // Sign-in buttons removed from header/hero; popup handles auth.
+    expect(find.text('Staff sign in'), findsNothing);
     expect(find.text('Sign in to see'), findsNWidgets(4));
     expect(find.text('—'), findsNWidgets(4));
   });
