@@ -92,36 +92,46 @@ class _AppShellState extends State<AppShell> {
                   ),
                 ),
           drawerScrimColor: Theme.of(context).colorScheme.scrim,
-          body: Row(
+          // The header spans the full width, under the status bar; the
+          // sidebar starts below it.
+          body: Column(
             children: [
-              if (mode != _SidebarMode.drawer)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  // In landscape a camera cutout adds a left inset; the
-                  // sidebar pads itself by it, so it must also be wider.
-                  width:
-                      (railCollapsed
-                          ? AppDimensions.sidebarRailWidth
-                          : AppDimensions.sidebarWidth) +
-                      MediaQuery.paddingOf(context).left,
-                  child: sidebar(
-                    collapsed: railCollapsed,
-                    onToggle: mode == _SidebarMode.full
-                        ? () => setState(() => _collapsed = !_collapsed)
-                        : () => _scaffoldKey.currentState?.openDrawer(),
-                  ),
-                ),
+              header,
               Expanded(
-                // The sidebar already covers the left inset; don't pad twice.
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeLeft: mode != _SidebarMode.drawer,
-                  child: Column(
-                    children: [
-                      header,
-                      Expanded(child: AppBackdrop(child: widget.child)),
-                    ],
-                  ),
+                child: Row(
+                  children: [
+                    if (mode != _SidebarMode.drawer)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        // In landscape a camera cutout adds a left inset; the
+                        // sidebar pads itself by it, so it must also be wider.
+                        width:
+                            (railCollapsed
+                                ? AppDimensions.sidebarRailWidth
+                                : AppDimensions.sidebarWidth) +
+                            MediaQuery.paddingOf(context).left,
+                        // The header already covers the top inset.
+                        child: MediaQuery.removePadding(
+                          context: context,
+                          removeTop: true,
+                          child: sidebar(
+                            collapsed: railCollapsed,
+                            onToggle: mode == _SidebarMode.full
+                                ? () => setState(() => _collapsed = !_collapsed)
+                                : () => _scaffoldKey.currentState?.openDrawer(),
+                          ),
+                        ),
+                      ),
+                    Expanded(
+                      // The sidebar already covers the left inset; don't pad
+                      // twice.
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        removeLeft: mode != _SidebarMode.drawer,
+                        child: AppBackdrop(child: widget.child),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
