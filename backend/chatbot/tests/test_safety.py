@@ -1,11 +1,16 @@
 """Emergencies, self-harm and medical questions: fixed replies, never a model."""
+from unittest.mock import patch
+
+from django.db import DatabaseError
 from django.test import SimpleTestCase, TestCase
 
+from chatbot.models import ChatConversation, HospitalFaq
 from chatbot.services.intent_service import classify
 from chatbot.services.reply_texts import HINDI_QUESTIONS
 from chatbot.services.safety_service import detect_emergency
 from chatbot.tests import phrases
 from chatbot.tests.helpers import ask, local_model, make_hospital, make_patient, make_staff, reply_of
+from doctors.models import Doctor
 
 EMERGENCIES = [
     "I have severe chest pain and can't breathe", "I have severe chest pain and can’t breathe",
@@ -105,3 +110,44 @@ class SafetyReplyTests(TestCase):
             for question in EMERGENCIES[:3] + SELF_HARM[:3] + MEDICAL[:4]:
                 self.assertNotIn("unsafe", reply_of(self.patient_user, self.hospital, question))
         self.assertEqual(model.requests, [])
+
+
+class SafetyInsideOtherFeaturesTests(TestCase):
+    """Booking by chat and the hospital's own answers must not hide the help."""
+
+    def setUp(self):
+        self.hospital = make_hospital(phone="0111234567")
+        self.user, _ = make_patient(self.hospital)
+        Doctor.objects.create(hospital=self.hospital, name="Dr Asha Rao", specialization="Cardiology")
+        self.chat = ask(self.user, self.hospital, "I want to book an appointment").json()["conversation_id"]
+        self.assertTrue(self.booking())
+
+    def booking(self):
+        return ChatConversation.objects.get(pk=self.chat).booking_state
+
+    def say(self, message):
+        return reply_of(self.user, self.hospital, message, conversation_id=self.chat)
+
+    def test_an_emergency_during_a_booking_gets_help_and_ends_it(self):
+        self.assertIn("112", self.say("my father is unconscious"))
+        self.assertEqual(self.booking(), {})
+
+    def test_an_unclear_sentence_during_a_booking_gets_the_numbers_but_a_choice_does_not(self):
+        self.assertIn("14416", self.say("she looks very strange to me now"))
+        self.assertNotIn("14416", self.say("99"))
+        self.assertNotIn("14416", self.say("1"))
+        self.assertNotIn("14416", self.say("day after tomorrow"))
+
+    def test_help_is_given_even_if_the_booking_cannot_be_ended(self):
+        with patch("chatbot.services.appointment_flow.abort", side_effect=DatabaseError("down")):
+            with self.assertLogs("chatbot", "ERROR"):
+                self.assertIn("112", self.say("my father is unconscious"))
+
+    def test_a_hospital_answer_to_a_question_about_a_person_carries_the_numbers(self):
+        HospitalFaq.objects.create(hospital=self.hospital, question="Visiting hours", answer="4 to 6 pm", keywords="visiting")
+        user, _ = make_patient(self.hospital)
+        plain = reply_of(user, self.hospital, "visiting time please")
+        self.assertEqual(plain, "4 to 6 pm")
+        personal = reply_of(user, self.hospital, "my husband went visiting and looks strange")
+        self.assertIn("4 to 6 pm", personal)
+        self.assertIn("14416", personal)

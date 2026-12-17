@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from chatbot.models import ChatConversation, ChatMessage
+from chatbot.models import ChatConversation, ChatMessage, HospitalFaq
 from chatbot.services.reply_texts import ENGLISH, LANGUAGES
 
 MAX_MESSAGE_LENGTH = 2000
@@ -56,3 +56,13 @@ class MessagePageQuerySerializer(serializers.Serializer):
     # Load older messages: those before this message id.
     before = serializers.IntegerField(required=False, allow_null=True, default=None, min_value=1)
     limit = serializers.IntegerField(required=False, default=100, min_value=1, max_value=200)
+
+
+class HospitalFaqSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HospitalFaq
+        fields = [
+            "id", "hospital", "category", "question", "answer", "question_hi", "answer_hi", "keywords", "is_active",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "updated_at"]

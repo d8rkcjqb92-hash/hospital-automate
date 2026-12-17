@@ -156,3 +156,31 @@ class ChatAiSlot(models.Model):
 
     def __str__(self):
         return f"AI slot {self.number}"
+
+
+class HospitalFaq(models.Model):
+    """
+    One question a hospital answers for its own patients and staff (visiting
+    hours, insurance, discharge...). The text is written by the hospital and
+    shown as written; it is never mixed with another hospital's entries.
+    """
+
+    hospital = models.ForeignKey("hospital.Hospital", on_delete=models.CASCADE, related_name="chatbot_faqs")
+    category = models.CharField(max_length=60, blank=True, default="")
+    question = models.CharField(max_length=300)
+    answer = models.TextField()
+    # Optional Hindi wording; the English text is used when these are empty.
+    question_hi = models.CharField(max_length=300, blank=True, default="")
+    answer_hi = models.TextField(blank=True, default="")
+    # Words that should find this entry, separated by commas.
+    keywords = models.CharField(max_length=300, blank=True, default="")
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["category", "question"]
+        indexes = [models.Index(fields=["hospital", "is_active"], name="chatbot_faq_hosp_active_idx")]
+
+    def __str__(self):
+        return f"{self.hospital_id}: {self.question[:60]}"

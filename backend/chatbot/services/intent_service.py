@@ -23,6 +23,10 @@ class Intent:
     PRESCRIPTION_HISTORY = "PRESCRIPTION_HISTORY"
     LAB_RESULTS = "LAB_RESULTS"
     MEDICINE_STOCK = "MEDICINE_STOCK"
+    CARE_TASKS = "CARE_TASKS"
+    QUEUE_STATUS = "QUEUE_STATUS"
+    MY_PATIENTS = "MY_PATIENTS"
+    VITALS = "VITALS"
     EMERGENCY = "EMERGENCY"  # fixed reply, checked before everything else (safety_service.py)
     SELF_HARM = "SELF_HARM"
     MEDICAL_ADVICE = "MEDICAL_ADVICE"  # guardrail fires for this
@@ -66,6 +70,11 @@ _RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(
         r"\b(?:low|out\s+of|running\s+out|short|reorder)\b.{0,20}\bstock|\bstock\b.{0,20}\b(?:low|medicine|short|level)"
         r"|\bmedicines?\b.{0,20}\b(?:stock|reorder|running\s+(?:low|out))|स्टॉक", re.I), Intent.MEDICINE_STOCK),
+    # Staff worklists that need a nurse or doctor role (the portal decides who may open them)
+    (re.compile(r"\b(?:care|nursing|pending|due|today'?s?)\s+tasks?\b|\btasks?\s+(?:for|due|pending|today)\b|नर्सिंग\s+(?:कार्य|टास्क)|टास्क\s+(?:दिखा|बाकी)", re.I), Intent.CARE_TASKS),
+    (re.compile(r"\bqueue\b|\bwaiting\s+(?:patients?|list|room)|\btoken\s+(?:list|status)|\bwho(?:'s|\s+is)\s+waiting|कतार|क्यू", re.I), Intent.QUEUE_STATUS),
+    (re.compile(r"\b(?:my|assigned)\s+(?:assigned\s+)?patients\b|\bpatients\s+assigned|मेरे\s+मरीज", re.I), Intent.MY_PATIENTS),
+    (re.compile(r"\bvitals?\b|\bvital\s+signs?\b|वाइटल", re.I), Intent.VITALS),
     (re.compile(r"\bprescriptions?\b.{0,25}\b(?:dispens|pending|waiting|queue)|\b(?:pending|undispensed|waiting)\b.{0,15}\bprescription"
                 r"|लंबित\s+(?:पर्च|प्रिस्क्रिप्शन)|(?:पर्च|प्रिस्क्रिप्शन).{0,15}(?:बाकी|लंबित)", re.I),
      Intent.PRESCRIPTION_HISTORY),

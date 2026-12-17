@@ -3,7 +3,8 @@ Answers one question as a series of events. The streaming endpoint sends them
 as they happen; the plain endpoint collects them. Both therefore apply the
 same safety rules, permissions and storage.
 
-Order: emergency -> medical refusal -> records (Django) -> AI -> data reply.
+Order: emergency -> medical refusal -> booking script -> the hospital's own
+answers -> records (Django) -> AI -> data reply.
 """
 from __future__ import annotations
 
@@ -18,7 +19,7 @@ from django.conf import settings
 from django.db import DatabaseError
 
 from chatbot.models import ChatGeneration, ChatMessage
-from chatbot.services import ai_slots, generations
+from chatbot.services import ai_slots, appointment_flow, generations
 from chatbot.services.access import ChatActor
 from chatbot.services.ai.client import ProviderError
 from chatbot.services.ai.connection import Cancellation
@@ -26,7 +27,7 @@ from chatbot.services.ai.output_guard import OutputGuard, UnsafeOutput
 from chatbot.services.ai.prompt import MAX_HISTORY_TURNS, Prompt, build_prompt
 from chatbot.services.ai.router import ai_can_answer, stream_answer
 from chatbot.services.data_replies import build_data_reply, needs_records
-from chatbot.services.data_service import RecordQuery, get_hospital_info
+from chatbot.services.data_service import RecordQuery, get_hospital_info, search_knowledge
 from chatbot.services.follow_ups import suggest
 from chatbot.services.intent_service import Intent, classify
 from chatbot.services.reply_texts import reply_language, text
@@ -42,11 +43,15 @@ HEARTBEAT_SECONDS = 10
 ACCESS_CHECK_SECONDS = 5
 # How long a cancelled model call gets to end; cutting its connection normally takes milliseconds.
 CANCEL_WAIT_SECONDS = 2
+# "day after tomorrow", "Dr Asha Rao": longer answers to the booking script are about something else.
+MAX_WORDS_OF_A_CHOICE = 3
 DATA_PROVIDER = "data"
 GUARDRAIL_PROVIDER = "guardrail"
 _FIXED_TEXTS = {
     Intent.EMERGENCY: "emergency", Intent.SELF_HARM: "self_harm", Intent.MEDICAL_ADVICE: "medical_guardrail",
 }
+# General questions that the hospital's own written answers may settle before any model is asked.
+_KNOWLEDGE_INTENTS = frozenset({Intent.HOSPITAL_FAQ, Intent.HOSPITAL_LOCATION, Intent.UNKNOWN})
 
 
 @dataclass(frozen=True)
@@ -199,8 +204,22 @@ class _Answer:
 
     def _write(self) -> Iterator[Event]:
         if self.intent in _FIXED_TEXTS:
+            self._end_booking()
             yield self._say(self._fixed_reply(), GUARDRAIL_PROVIDER)
             return
+        scripted = appointment_flow.handle(
+            self.actor, self.generation.conversation, self.question.message, self.intent, self.language,
+            self.question.meta,
+        )
+        if scripted is not None:
+            yield self._say(scripted + self._urgent_help_in_booking(), DATA_PROVIDER)
+            return
+        if self.intent in _KNOWLEDGE_INTENTS:
+            written = search_knowledge(self.actor.hospital_id, self.question.message, self.language)
+            if written is not None:
+                about_a_person = is_about_a_person(self.question.message)
+                yield self._say(written + (self._urgent_help() if about_a_person else ""), DATA_PROVIDER)
+                return
         if not needs_records(self.intent, self.question.message):
             prompt = self._ai_prompt()
             if prompt is not None:
@@ -229,6 +248,20 @@ class _Answer:
     def _data_reply(self) -> str:
         query = RecordQuery(self.actor, self.question.meta)
         return build_data_reply(self.intent, query, self.question.message, self.language) + self._urgent_help()
+
+    def _end_booking(self) -> None:
+        """An emergency or a medical question ends any half-finished booking: a later "yes" must not run it."""
+        try:
+            appointment_flow.abort(self.generation.conversation)
+        except DatabaseError:
+            if self.intent == Intent.MEDICAL_ADVICE:
+                raise
+            logger.exception("chatbot: booking not ended before an emergency reply")
+
+    def _urgent_help_in_booking(self) -> str:
+        """The same for a sentence where the booking script expected a number, a date or a yes."""
+        is_a_sentence = len(self.question.message.split()) > MAX_WORDS_OF_A_CHOICE
+        return self._urgent_help() if is_a_sentence else ""
 
     def _urgent_help(self) -> str:
         """

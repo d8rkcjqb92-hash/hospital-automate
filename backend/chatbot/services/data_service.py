@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 from chatbot.services.access import ChatActor
 from chatbot.services.portal_reads import PortalRead
+from chatbot.services.reply_texts import HINDI
 
 MAX_ROWS = 5
 MAX_DOCTORS = 10
@@ -40,12 +41,12 @@ class RecordQuery:
     meta: dict = field(default_factory=dict)
     patient_id: int | None = None
 
-    def read(self, viewset_class, refine) -> list:
+    def read(self, viewset_class, refine, patient_field: str = "patient_id") -> list:
         """Rows of ``viewset_class`` narrowed by ``refine(queryset)``, and the audit entry for them."""
         portal = PortalRead(viewset_class, self.actor, self.meta)
         queryset = portal.queryset()
         if self.patient_id is not None:
-            queryset = queryset.filter(patient_id=self.patient_id)
+            queryset = queryset.filter(**{patient_field: self.patient_id})
         rows = list(refine(queryset)[:MAX_ROWS])
         portal.audit(rows)
         return rows
@@ -187,3 +188,91 @@ def read_low_stock(query: RecordQuery) -> list:
     return query.read(
         MedicineViewSet, lambda medicines: medicines.filter(quantity__lte=F("reorder_level")).order_by("quantity", "name")
     )
+
+
+# --- Worklists that the portal opens to nurses and doctors ---------------------
+
+OPEN_TASK_STATUSES = ("Pending", "In Progress")
+OPEN_QUEUE_STATUSES = ("Waiting", "Called", "Acknowledged", "Ready", "In Consultation")
+
+
+def read_care_tasks(query: RecordQuery) -> list:
+    """Nursing tasks still to do, soonest first (or one patient's, when named)."""
+    from nurses.views import CareTaskViewSet
+
+    return query.read(
+        CareTaskViewSet, lambda tasks: tasks.filter(status__in=OPEN_TASK_STATUSES).order_by("scheduled_at", "id")
+    )
+
+
+def read_queue(query: RecordQuery) -> list:
+    """People waiting to be seen, in queue order."""
+    from encounters.views import QueueTokenViewSet
+
+    return query.read(
+        QueueTokenViewSet,
+        lambda tokens: tokens.filter(status__in=OPEN_QUEUE_STATUSES).order_by("queue_position", "token_number"),
+    )
+
+
+def read_assignments(query: RecordQuery) -> list:
+    """Patients assigned to nurses for today's shifts."""
+    from config.hospital_time import hospital_today
+    from nurses.views import PatientAssignmentViewSet
+
+    return query.read(
+        PatientAssignmentViewSet,
+        lambda rows: rows.filter(shift_date=hospital_today()).order_by("shift", "patient__name"),
+    )
+
+
+def read_vitals(query: RecordQuery) -> list:
+    """The latest readings of the one patient named; nothing is listed without a patient."""
+    from clinical.views import VitalSignViewSet
+
+    if query.patient_id is None:
+        return []
+    return query.read(VitalSignViewSet, lambda vitals: vitals.order_by("-recorded_at", "-id"),
+                      patient_field="visit__patient_id")
+
+
+# --- The hospital's own answers ---------------------------------------------------
+
+MAX_FAQ_SCAN = 200
+MIN_FAQ_SCORE = 2
+_FAQ_SPLIT = re.compile(r"[\s,.;:!?()\"'/।-]+")
+_FAQ_STOP_WORDS = frozenset({
+    "the", "and", "for", "are", "what", "when", "where", "how", "does", "can", "you", "your", "have", "has", "with",
+    "about", "please", "tell", "hospital", "this", "that", "there", "from", "any", "who", "which", "show", "give",
+    "need", "want", "know", "\u0915\u094d\u092f\u093e", "\u0939\u0948", "\u0939\u0948\u0902", "\u0915\u093e", "\u0915\u0940", "\u0915\u0947", "\u092e\u0947\u0902",
+    "\u0938\u0947", "\u0915\u092c", "\u0915\u0948\u0938\u0947", "\u092e\u0947\u0930\u093e", "\u092e\u0941\u091d\u0947", "\u0915\u0943\u092a\u092f\u093e",
+    "\u092c\u0924\u093e\u0907\u090f", "\u092c\u0924\u093e\u090f\u0902", "\u0905\u0938\u094d\u092a\u0924\u093e\u0932", "\u0915\u0939\u093e\u0901", "\u0915\u0939\u093e\u0902",
+    "\u0914\u0930", "\u0915\u094b", "\u092a\u0930",
+})
+
+
+def _faq_terms(value: str) -> set[str]:
+    return {term for term in _FAQ_SPLIT.split(value.lower()) if len(term) >= 3 and term not in _FAQ_STOP_WORDS}
+
+
+def search_knowledge(hospital_id: int, message: str, language: str) -> str | None:
+    """
+    The hospital's own answer to this question, or None. Only this hospital's
+    active entries are read, so another hospital's text can never appear. A
+    keyword hit counts double; one keyword or two question words are enough.
+    """
+    from chatbot.models import HospitalFaq
+
+    wanted = _faq_terms(message)
+    if not wanted:
+        return None
+    best, best_score = None, 0
+    for entry in HospitalFaq.objects.filter(hospital_id=hospital_id, is_active=True)[:MAX_FAQ_SCAN]:
+        keyword_hits = len(wanted & _faq_terms(entry.keywords))
+        question_hits = len(wanted & _faq_terms(f"{entry.question} {entry.question_hi} {entry.category}"))
+        score = 2 * keyword_hits + question_hits
+        if score > best_score:
+            best, best_score = entry, score
+    if best is None or best_score < MIN_FAQ_SCORE:
+        return None
+    return best.answer_hi if language == HINDI and best.answer_hi else best.answer

@@ -18,6 +18,7 @@ meant: membership and role are read from the database on every request.
 | `GET conversations/{id}/` | Messages: `before` (message id), `limit` (max 200) |
 | `PATCH conversations/{id}/` | Rename: `title` |
 | `DELETE conversations/{id}/` | Delete (204) |
+| `knowledge/` and `knowledge/{id}/` | The hospital's own answers: list, create, change, delete. Admin and Hospital Manager only |
 
 ## Asking
 
@@ -87,14 +88,30 @@ Only a model's reply is streamed in pieces, as the model writes it.
 
 1. Emergency or self-harm: fixed text.
 2. Medical advice, dose or diagnosis: a fixed refusal that says to see a doctor.
-3. Appointments, bills, prescriptions, lab reports, patients, stock, doctors:
-   Django, through the portal's own views, so the same role rules apply. These
+3. Booking, cancelling or moving an appointment: the script below.
+4. A question the hospital has answered itself (`knowledge/`): that answer.
+5. Appointments, bills, prescriptions, lab reports, patients, stock, doctors, care tasks,
+   queue, vitals: Django, through the portal's own views, so the same role rules apply. These
    questions and replies never reach a model.
-4. Anything else: the local model if there is one, then a cloud one if enabled,
+6. Anything else: the local model if there is one, then a cloud one if enabled,
    then a reply from hospital data.
 
-When a message is not understood, Django adds the emergency and helpline numbers
-under the reply.
+When a message is not understood, also in the middle of a booking, Django adds the
+emergency and helpline numbers under the reply.
+
+### Booking by chat
+
+Patients only; staff cannot book, cancel, prescribe or change anything by chat.
+The steps are doctor, date, time, then a separate "yes". Nothing is written before
+it. The choices are kept for 15 minutes in the conversation and cannot be set by a
+client. An emergency, a medical question, "stop" or "no" ends the booking. The
+portal's own booking actions do the writing, so all their rules apply.
+
+### The hospital's own answers
+
+Fields: `hospital`, `category`, `question`, `answer`, `question_hi`, `answer_hi`,
+`keywords` (separated by commas), `is_active`. Only the acting hospital's active
+entries are searched.
 
 ## AI settings
 

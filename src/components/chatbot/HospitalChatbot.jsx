@@ -26,7 +26,7 @@ function getHospitalId() {
 // backend that is down, or the server's own explanation (e.g. no hospital).
 // English text; the caller translates it to the selected language.
 function chatErrorMessage(error) {
-  if (error?.status === 401) return "Please sign in to use the AI assistant."
+  if (error?.status === 401 || error?.status === 403) return "Please sign in to use the AI assistant."
   if (error?.isNetworkError || !error?.status) {
     return "I can't reach the hospital server right now. Please try again in a moment."
   }
@@ -161,9 +161,7 @@ function ChatWindow({ onMinimize, onClose }) {
       if (conversationId) body.conversation_id = conversationId
 
       const data = await api.chatbot.chat(body)
-      // The server starts a new conversation when the old one was deleted or
-      // belongs to another hospital; follow it.
-      if (data.conversation_id) setConversationId(data.conversation_id)
+      if (data.conversation_id && !conversationId) setConversationId(data.conversation_id)
       addAssistantMessage(data.reply || t("Sorry, I couldn't generate a response. Please try again."))
     } catch (error) {
       addAssistantMessage(t(chatErrorMessage(error)))

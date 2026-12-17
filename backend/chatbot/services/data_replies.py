@@ -191,6 +191,66 @@ def _staff_low_stock(query: RecordQuery, _message: str, lang: str) -> str:
     ])
 
 
+def _when(moment) -> str:
+    from django.utils import timezone
+
+    return timezone.localtime(moment).strftime("%d %b %H:%M")
+
+
+def _staff_care_tasks(query: RecordQuery, _message: str, lang: str) -> str:
+    rows = data.read_care_tasks(query)
+    if not rows:
+        return _nothing(query, lang, "staff_no_care_tasks")
+    return _listing(lang, "staff_care_tasks", [
+        text(lang, "staff_care_task_line", when=_when(t.scheduled_at), patient=t.patient.name, task=t.task_type,
+             priority=status_text(lang, t.priority), status=status_text(lang, t.status))
+        for t in rows
+    ])
+
+
+def _staff_queue(query: RecordQuery, _message: str, lang: str) -> str:
+    rows = data.read_queue(query)
+    if not rows:
+        return _nothing(query, lang, "staff_no_queue")
+    return _listing(lang, "staff_queue", [
+        text(lang, "staff_queue_line", token=t.token_number, patient=t.patient.name, doctor=_doctor_of(t, lang),
+             status=status_text(lang, t.status))
+        for t in rows
+    ])
+
+
+def _staff_my_patients(query: RecordQuery, _message: str, lang: str) -> str:
+    rows = data.read_assignments(query)
+    if not rows:
+        return _nothing(query, lang, "staff_no_my_patients")
+    return _listing(lang, "staff_my_patients", [
+        text(lang, "staff_my_patient_line", patient=a.patient.name, shift=a.shift) for a in rows
+    ])
+
+
+def _readings(vital, lang: str) -> str:
+    parts = []
+    if vital.systolic_bp and vital.diastolic_bp:
+        parts.append(text(lang, "vital_bp", value=f"{vital.systolic_bp}/{vital.diastolic_bp}"))
+    for field, key in (("heart_rate", "vital_pulse"), ("temperature", "vital_temp"), ("spo2", "vital_spo2"),
+                       ("respiratory_rate", "vital_rr"), ("blood_sugar", "vital_sugar")):
+        value = getattr(vital, field)
+        if value is not None:
+            parts.append(text(lang, key, value=value))
+    return ", ".join(parts) or text(lang, "not_recorded")
+
+
+def _staff_vitals(query: RecordQuery, _message: str, lang: str) -> str:
+    if query.patient_id is None:
+        return text(lang, "ask_for_uhid")
+    rows = data.read_vitals(query)
+    if not rows:
+        return _nothing(query, lang, "staff_no_vitals")
+    return _listing(lang, "staff_vitals", [
+        text(lang, "staff_vitals_line", when=_when(v.recorded_at), readings=_readings(v, lang)) for v in rows
+    ])
+
+
 # --- Public hospital information ----------------------------------------------
 
 def _doctors(intent: str, query: RecordQuery, message: str, lang: str) -> str:
@@ -264,6 +324,10 @@ _STAFF_HANDLERS: dict[str, Reply] = {
     Intent.LAB_RESULTS: _staff_lab_tests,
     Intent.PATIENT_PROFILE: _staff_patient,
     Intent.MEDICINE_STOCK: _staff_low_stock,
+    Intent.CARE_TASKS: _staff_care_tasks,
+    Intent.QUEUE_STATUS: _staff_queue,
+    Intent.MY_PATIENTS: _staff_my_patients,
+    Intent.VITALS: _staff_vitals,
 }
 _GENERAL_HANDLERS: dict[str, Reply] = {
     Intent.HOSPITAL_LOCATION: _hospital,

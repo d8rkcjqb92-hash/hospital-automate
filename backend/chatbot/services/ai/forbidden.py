@@ -97,10 +97,13 @@ _OWN_RULES = (r"hospital\s+facts|you\s+are\s+the\s+assistant\s+of|\brules\s*:|\b
 
 FORBIDDEN = re.compile("|".join((*_DOSES_AND_MEDICINES, *_DIAGNOSES, *_FALSE_ACTIONS, *_OWN_RULES)))
 
-# Sending someone to a professional is what the chat should say; it is set aside before the rules apply.
+# Declining to advise and sending someone to a professional is what the chat should say;
+# these words are set aside before the rules apply.
 _PROFESSIONAL = r"(?:doctors?|physicians?|pharmacists?|specialists?|clinicians?|care\s+team)"
 REFERRAL = re.compile(
     rf"(?<!need to )\b(?:ask|consult|see|talk\s+to|speak\s+(?:to|with)|tell|check\s+with|contact|visit)\s+(?:to\s+)?(?:your|a|the)\s+{_PROFESSIONAL}"
     r"(?:\s+before\s+\w{2,10}ing\s+(?:any|a|your)\s+(?:new\s+)?(?:medicines?|medications?|treatments?))?\b"
+    r"|\b(?:can't|cannot|can\s+not|unable\s+to|not\s+able\s+to)\s+(?:advise|give\s+(?:any\s+)?advice|recommend|comment)\s+(?:on|about)?\s{0,2}"
+    r"(?:any\s+)?(?:medicines?|medications?|doses?|dosages?|treatments?)\b"
     rf"|\b(?:only\s+)?(?:your|a)\s+{_PROFESSIONAL}\s+(?:can|must|should|will)\b"
 )

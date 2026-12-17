@@ -26,7 +26,7 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from chatbot.models import ChatConversation, ChatGeneration
+from chatbot.models import ChatConversation, ChatGeneration, HospitalFaq
 from chatbot.serializers import (
     MAX_MESSAGE_LENGTH,
     ChatMessageSerializer,
@@ -34,6 +34,7 @@ from chatbot.serializers import (
     ConversationListQuerySerializer,
     ConversationSummarySerializer,
     ConversationTitleSerializer,
+    HospitalFaqSerializer,
     MessagePageQuerySerializer,
 )
 from chatbot.services import conversation_service as conversations
@@ -43,7 +44,8 @@ from chatbot.services.ai.router import ai_is_available
 from chatbot.services.reply_texts import ENGLISH, LANGUAGES, text
 from chatbot.services.turn_service import Event, Question, emergency_events, start_turn
 from chatbot.sse import event_stream_response
-from users.permissions import get_request_hospital_id
+from users.permissions import IsAdmin, IsHospitalManager, get_request_hospital_id
+from users.viewsets import HospitalScopedViewSet
 from users.tokens import SESSION_CLAIM
 
 logger = logging.getLogger(__name__)
@@ -255,3 +257,15 @@ class ChatbotStatusView(APIView):
             "streaming": True,
             "disclaimer": text(language if language in LANGUAGES else ENGLISH, "disclaimer"),
         })
+
+
+class HospitalFaqViewSet(HospitalScopedViewSet):
+    """
+    GET/POST/PATCH/DELETE knowledge/ - the hospital's own answers for the chat.
+    Only its administrators and managers; every row and write stays in the
+    hospitals they belong to (HospitalScopedViewSet).
+    """
+
+    queryset = HospitalFaq.objects.select_related("hospital")
+    serializer_class = HospitalFaqSerializer
+    permission_classes = [IsAdmin | IsHospitalManager]
