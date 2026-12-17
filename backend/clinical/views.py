@@ -473,6 +473,7 @@ class PrescriptionItemViewSet(HospitalScopedViewSet):
     writing a line here would skip it (RL-01).
     """
 
+    access_module = "Prescriptions"
     queryset = PrescriptionItem.objects.select_related("prescription")
     serializer_class = PrescriptionItemSerializer
     permission_classes = [IsDoctorOnly | IsAdminReadOnly | IsPharmacistReadOnly | IsNurseReadOnly | IsCompounderReadOnly]

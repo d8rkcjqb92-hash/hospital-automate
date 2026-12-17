@@ -693,6 +693,8 @@ class QueueTokenViewSet(HospitalScopedViewSet):
 
 
 class DoctorScheduleViewSet(HospitalScopedViewSet):
+    # A doctor's timetable: "Doctors" on the Permissions page, not this app's "Queue".
+    access_module = "Doctors"
     serializer_class = DoctorScheduleSerializer
     permission_classes = [IsAdmin | IsHospitalManager | IsDoctor]
 
