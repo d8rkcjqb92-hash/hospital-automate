@@ -26,6 +26,10 @@ RESTRICTABLE_ROLES = sorted(role for role in StaffRole.values if role != StaffRo
 
 
 def module_of(view):
+    """
+    The view's module, or None when no restriction can reach it. A view that sets
+    neither ``queryset`` nor ``access_module`` is None, even in a module's app.
+    """
     explicit = getattr(view, "access_module", None)
     if explicit:
         return explicit

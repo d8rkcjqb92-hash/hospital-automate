@@ -39,6 +39,7 @@ PRICING_ROLES = IsAdmin | IsHospitalManager
 
 
 class InvoiceViewSet(HospitalScopedViewSet):
+    access_module = "Billing"
     serializer_class = InvoiceSerializer
     permission_classes = [BILLING_ROLES | IsPatientReadOnly]
 
@@ -138,6 +139,7 @@ class InvoiceViewSet(HospitalScopedViewSet):
 
 
 class InvoiceItemViewSet(HospitalScopedViewSet):
+    access_module = "Billing"
     serializer_class = InvoiceItemSerializer
     permission_classes = [BILLING_ROLES]
 
@@ -193,6 +195,7 @@ class InvoiceItemViewSet(HospitalScopedViewSet):
 class PaymentViewSet(HospitalScopedViewSet):
     """Payments are append-only financial records: list, read and create."""
 
+    access_module = "Billing"
     serializer_class = PaymentSerializer
     permission_classes = [BILLING_ROLES]
     http_method_names = ["get", "post", "head", "options"]
@@ -469,6 +472,7 @@ class ServicePriceViewSet(HospitalScopedViewSet):
 
 
 class InsuranceClaimViewSet(HospitalScopedViewSet):
+    access_module = "Billing"
     serializer_class = InsuranceClaimSerializer
     permission_classes = [IsAdmin | IsHospitalManager | IsBillingStaff]
 
