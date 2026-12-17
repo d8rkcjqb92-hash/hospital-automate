@@ -23,6 +23,7 @@ from .test_tenant_isolation import make_staff
 # view must either resolve to a module or be added here on purpose.
 VIEWS_WITHOUT_A_MODULE = {
     "audit": {"AuditLogViewSet", "AIInteractionViewSet"},
+    "chatbot": {"HospitalFaqViewSet"},
     "clinical": {
         "VitalSignViewSet", "AllergyViewSet", "ClinicalNoteViewSet", "DiagnosisViewSet", "ServiceOrderViewSet",
         "ProcedureViewSet", "MedicalRecordViewSet", "MedicalCertificateViewSet", "ReferralViewSet",
