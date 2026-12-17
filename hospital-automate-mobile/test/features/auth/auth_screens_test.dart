@@ -6,6 +6,7 @@ import 'package:hms_mobile/core/security/token_store.dart';
 import 'package:hms_mobile/features/auth/auth_models.dart';
 import 'package:hms_mobile/features/auth/google_identity.dart';
 import 'package:hms_mobile/features/dashboard/dashboard_stats.dart';
+import 'package:hms_mobile/features/dashboard/guest_home.dart';
 import 'package:hms_mobile/features/navigation/sidebar.dart';
 
 import '../../support/test_app.dart';
@@ -579,7 +580,7 @@ void main() {
 
     expect(repo.calls.last, 'logout');
     expect(await store.readAccessToken(), isNull);
-    expect(find.text('Your care, organised in one place'), findsOneWidget);
+    expect(find.byType(GuestHome), findsOneWidget);
   });
 
   testWidgets('after the server ends a session, sign-in says why', (

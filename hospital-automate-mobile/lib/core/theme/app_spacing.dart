@@ -35,14 +35,15 @@ abstract final class AppDimensions {
   /// Header height (`h-16`).
   static const double headerHeight = 64;
 
-  /// Desktop sidebar (`w-64`) and its collapsed icon rail (`w-[72px]`).
-  static const double sidebarWidth = 256;
-  static const double sidebarRailWidth = 72;
+  /// Desktop sidebar (`w-[13.5rem]`), the patient portal's (`w-64`) and the
+  /// collapsed icon rail (`w-24`).
+  static const double sidebarWidth = 216;
+  static const double patientSidebarWidth = 256;
+  static const double sidebarRailWidth = 96;
 
-  /// Mobile drawer: narrower than the web's `min(18rem,85vw)` so the page
-  /// stays visible beside it on a phone.
-  static const double drawerMaxWidth = 256;
-  static const double drawerViewportFraction = 0.72;
+  /// Mobile drawer: `min(18rem,85vw)`.
+  static const double drawerMaxWidth = 288;
+  static const double drawerViewportFraction = 0.85;
 
   /// Controls: `h-10` buttons and icon buttons, `h-8` small buttons.
   static const double control = 40;

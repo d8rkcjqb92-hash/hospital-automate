@@ -7,9 +7,12 @@ import '../../core/theme/app_typography.dart';
 
 /// BrandMark (Sidebar.jsx): the HMS cross with a pulse notch, and the name.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.compact = false});
+  const BrandMark({super.key, this.compact = false, this.large = false});
 
   final bool compact;
+
+  /// The bigger mark at the top of the collapsed rail.
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -21,19 +24,31 @@ class BrandMark extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 36,
-            height: 36,
+            width: large ? 54 : 36,
+            height: large ? 54 : 36,
             decoration: BoxDecoration(
-              color: AppColors.brandMarkFill,
-              borderRadius: AppRadii.iconTile.add(
-                const BorderRadius.all(Radius.circular(2)),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: AppColors.brandMarkGradient,
               ),
-              border: Border.all(color: AppColors.brandMarkRing),
+              borderRadius: BorderRadius.circular(
+                large ? AppRadii.xxl : AppRadii.xl,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: AppColors.brandMarkShadow,
+                  offset: Offset(0, 4),
+                  blurRadius: 12,
+                  spreadRadius: -4,
+                ),
+                BoxShadow(color: AppColors.brandMarkRing, spreadRadius: 1),
+              ],
             ),
-            child: const Center(
+            child: Center(
               child: CustomPaint(
-                size: Size.square(20),
-                painter: _CrossPainter(),
+                size: Size.square(large ? 32 : 20),
+                painter: const _CrossPainter(),
               ),
             ),
           ),

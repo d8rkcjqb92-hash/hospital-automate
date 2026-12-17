@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hms_mobile/core/localization/locale_controller.dart';
 import 'package:hms_mobile/core/network/api_exception.dart';
 import 'package:hms_mobile/core/security/session_controller.dart';
+import 'package:hms_mobile/features/dashboard/guest_home.dart';
 import 'package:hms_mobile/features/doctor/data/doctor_models.dart';
 import 'package:hms_mobile/features/ipd/data/ipd_models.dart';
 import 'package:hms_mobile/features/nursing/data/nursing_models.dart';
@@ -417,7 +418,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Logout'));
       await tester.pumpAndSettle();
-      expect(find.text('Your care, organised in one place'), findsOneWidget);
+      expect(find.byType(GuestHome), findsOneWidget);
       expect(
         find.text('Your session has ended. Please sign in again.'),
         findsNothing,

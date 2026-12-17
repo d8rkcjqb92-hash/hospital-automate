@@ -81,9 +81,11 @@ abstract final class AppTypography {
     tabularFigures: true,
   );
 
-  /// Sidebar items: 13.5px medium.
-  static TextStyle navItem({Color color = AppColors.sidebarText}) =>
-      style(13.5, weight: FontWeight.w500, height: 20, color: color);
+  /// Sidebar items: 13.5px medium (14px in the patient portal).
+  static TextStyle navItem({
+    Color color = AppColors.sidebarText,
+    double size = 13.5,
+  }) => style(size, weight: FontWeight.w500, height: 20, color: color);
 
   /// Sidebar group labels: 11px semibold uppercase, tracking 0.08em.
   static TextStyle navGroup() => style(

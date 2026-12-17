@@ -4,6 +4,9 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hms_mobile/core/localization/locale_controller.dart';
+import 'package:hms_mobile/features/dashboard/guest_home.dart';
+import 'package:hms_mobile/features/navigation/app_header.dart';
+import 'package:hms_mobile/features/navigation/brand_mark.dart';
 import 'package:hms_mobile/features/navigation/sidebar.dart';
 
 import '../../support/test_app.dart';
@@ -58,7 +61,7 @@ void main() {
 
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
-      expect(find.text('Your care, organised in one place'), findsOneWidget);
+      expect(find.byType(GuestHome), findsOneWidget);
     },
   );
 
@@ -79,7 +82,7 @@ void main() {
       await pumpApp(tester, testServices(), size: tabletSize);
 
       final rail = tester.getSize(find.byType(Sidebar));
-      expect(rail.width, 72);
+      expect(rail.width, 96);
 
       await tester.tap(find.byTooltip('Open navigation'));
       await tester.pumpAndSettle();
@@ -93,14 +96,52 @@ void main() {
       await pumpApp(tester, testServices(), size: desktopSize);
 
       expect(find.byTooltip('Open navigation'), findsNothing);
-      expect(tester.getSize(find.byType(Sidebar)).width, 256);
+      expect(tester.getSize(find.byType(Sidebar)).width, 216);
 
       await tester.tap(find.byTooltip('Collapse sidebar'));
       await tester.pumpAndSettle();
 
-      expect(tester.getSize(find.byType(Sidebar)).width, 72);
+      expect(tester.getSize(find.byType(Sidebar)).width, 96);
+
+      // Widening from the rail must not overflow on the way.
+      await tester.tap(find.byTooltip('Expand sidebar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(Sidebar)).width, 216);
     },
   );
+
+  for (final (name, size) in [
+    ('tablet', tabletSize),
+    ('desktop', desktopSize),
+  ]) {
+    testWidgets('$name: the header spans the top and the sidebar sits below', (
+      tester,
+    ) async {
+      // Regression: the sidebar ran up beside the header and under the iPad
+      // status bar, cutting the header short.
+      const statusBar = 24.0;
+      tester.view.padding = FakeViewPadding(
+        top: statusBar * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.resetPadding);
+      await pumpApp(tester, testServices(), size: size);
+
+      final header = tester.getRect(find.byType(AppHeader));
+      final sidebar = tester.getRect(find.byType(Sidebar));
+      expect(header.topLeft, Offset.zero);
+      expect(header.width, size.width);
+      expect(sidebar.top, header.bottom);
+      expect(sidebar.bottom, size.height);
+      // The status bar inset belongs to the header alone.
+      expect(
+        tester.getTopLeft(find.byType(BrandMark)).dy - sidebar.top,
+        lessThan(statusBar),
+      );
+    });
+  }
 
   testWidgets('signed-in staff see only the modules their role may view', (
     tester,
@@ -143,8 +184,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(services.locale.language, AppLanguage.hi);
-    expect(find.text('आपकी देखभाल, एक ही जगह व्यवस्थित'), findsOneWidget);
-    expect(find.text('स्टाफ़ साइन इन'), findsWidgets);
+    // A phone draws the photo instead of the title, but still announces it.
+    expect(
+      find.bySemanticsLabel('आपकी देखभाल, एक ही जगह व्यवस्थित'),
+      findsOneWidget,
+    );
+    // Sign-in buttons removed from the header; no longer check for them here.
   });
 
   testWidgets('search finds a page and opens it', (tester) async {
@@ -178,21 +223,19 @@ void main() {
   });
 
   testWidgets(
-    'the header Staff sign in button opens the staff sign-in screen',
+    'the header has no sign-in buttons for guests (auto-popup handles auth)',
     (tester) async {
       await pumpApp(tester, testServices());
 
-      await tester.tap(find.text('Staff sign in').first);
-      await tester.pumpAndSettle();
-
-      expect(find.text('STAFF PORTAL'), findsOneWidget);
-      expect(find.text('Use your hospital staff account.'), findsOneWidget);
+      // Sign-in buttons removed from the header; auto-popup surfaces them.
+      expect(find.text('Staff sign in'), findsNothing);
+      expect(find.text('Patient sign in'), findsNothing);
     },
   );
 
   testWidgets('an unknown path falls back to Home', (tester) async {
     await pumpApp(tester, testServices(), location: '/no-such-page');
 
-    expect(find.text('Your care, organised in one place'), findsOneWidget);
+    expect(find.byType(GuestHome), findsOneWidget);
   });
 }
