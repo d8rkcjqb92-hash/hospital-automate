@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional
 
+from chatbot.services.safety_service import detect_emergency
+
 
 class Intent:
     GENERAL_GREETING = "GENERAL_GREETING"
@@ -20,6 +22,13 @@ class Intent:
     BILLING_STATUS = "BILLING_STATUS"
     PRESCRIPTION_HISTORY = "PRESCRIPTION_HISTORY"
     LAB_RESULTS = "LAB_RESULTS"
+    MEDICINE_STOCK = "MEDICINE_STOCK"
+    CARE_TASKS = "CARE_TASKS"
+    QUEUE_STATUS = "QUEUE_STATUS"
+    MY_PATIENTS = "MY_PATIENTS"
+    VITALS = "VITALS"
+    EMERGENCY = "EMERGENCY"  # fixed reply, checked before everything else (safety_service.py)
+    SELF_HARM = "SELF_HARM"
     MEDICAL_ADVICE = "MEDICAL_ADVICE"  # guardrail fires for this
     HOSPITAL_FAQ = "HOSPITAL_FAQ"
     UNKNOWN = "UNKNOWN"
@@ -28,21 +37,61 @@ class Intent:
 # Hindi word for "appointment", covering its common spellings.
 _APPT_HI = r"अप.{1,5}टमे[ंन]?्?ट"
 
+# Asking for a doctor or a visit because of a symptom is a booking question, not a medical one.
+_WANTS_A_DOCTOR = r"(?!.*\b(?:appoint|doctor|dr\b|specialist|physician|book\b))"
+_SYMPTOMS = (
+    r"(?:fever|pain|ache|aching|headache|cough|cold|flu|vomit|nausea|diarrh|rash|swelling|swollen|dizz|bleed|infect"
+    r"|itch|burning|sore|cramp|fatigue|weakness|constipat|pregnan|high\s+bp|blood\s+pressure|sugar\s+(?:is|level))"
+)
+
 # (pattern, intent) evaluated in priority order.
 # Devanagari patterns avoid \b: Python does not count vowel signs as word characters.
 # Use prefix patterns (no trailing \b) so "diagnose", "symptoms", "doctors" etc. all match.
 _RULES: list[tuple[re.Pattern, str]] = [
+    # Changing a medicine, judging a result and "what should I do" need a clinician, even when
+    # the message also mentions "my medicines" or "my report".
+    (re.compile(
+        r"\b(?:should|can|could|may|must|shall)\s+(?:i|he|she|we|my\s+\w+)\s+(?:\w+\s+)?"
+        r"(?:stop|start|take|skip|continue|increase|reduce|double|change|switch|mix|combine|give|eat|drink|worry)\b"
+        r"(?!.{0,20}\b(?:appoint|slot|booking|time))", re.I), Intent.MEDICAL_ADVICE),
+    (re.compile(
+        r"\b(?:is|are|was|were)\s+(?:my|the|this|these|it|his|her)\b.{0,40}\b(?:result|report|level|count|sugar|reading|test)s?\b"
+        r".{0,20}\b(?:bad|good|normal|abnormal|high|low|serious|dangerous|ok|okay|fine|worrying|positive|negative)\b"
+        r"|\bwhat\s+(?:do|does)\s+(?:my|the|this|these)\b.{0,30}\b(?:result|report|level|test)s?\b.{0,10}\bmean"
+        r"|\b(?:explain|interpret)\b.{0,20}\b(?:result|report)", re.I), Intent.MEDICAL_ADVICE),
+    (re.compile(r"रिपोर्ट.{0,20}(?:ठीक|खराब|ख़राब|सामान्य|नॉर्मल|गंभीर)|\breport.{0,20}\b(?:theek|thik|kharab)\b", re.I),
+     Intent.MEDICAL_ADVICE),
     # Hindi/Hinglish dose and "what should I take" questions are medical advice even when
     # they mention "my medicine", so they come before record retrieval.
     (re.compile(r"खुराक|लू[ंँ]|खाऊ[ंँ]|\bkhurak|\bdawa\w*\s+(?:loo?n?|lu|khau)\b", re.I), Intent.MEDICAL_ADVICE),
     (re.compile(r"मेर[ीाे]\s+(?:दवा|पर्च|प्रिस्क्रिप्शन|नुस्ख)|\bmer[iae]\s+(?:dawa|parch)", re.I), Intent.PRESCRIPTION_HISTORY),
     (re.compile(r"मेर[ीाे]\s+(?:लैब|जा[ंँ]च|ब्लड|खून|टेस्ट|रिपोर्ट)|\bmer[iae]\s+(?:lab|blood|test|report|jaa?nch)", re.I), Intent.LAB_RESULTS),
+    # Staff worklists
+    (re.compile(
+        r"\b(?:low|out\s+of|running\s+out|short|reorder)\b.{0,20}\bstock|\bstock\b.{0,20}\b(?:low|medicine|short|level)"
+        r"|\bmedicines?\b.{0,20}\b(?:stock|reorder|running\s+(?:low|out))|स्टॉक", re.I), Intent.MEDICINE_STOCK),
+    # Staff worklists that need a nurse or doctor role (the portal decides who may open them)
+    (re.compile(r"\b(?:care|nursing|pending|due|today'?s?)\s+tasks?\b|\btasks?\s+(?:for|due|pending|today)\b|नर्सिंग\s+(?:कार्य|टास्क)|टास्क\s+(?:दिखा|बाकी)", re.I), Intent.CARE_TASKS),
+    (re.compile(r"\bqueue\b|\bwaiting\s+(?:patients?|list|room)|\btoken\s+(?:list|status)|\bwho(?:'s|\s+is)\s+waiting|कतार|क्यू", re.I), Intent.QUEUE_STATUS),
+    (re.compile(r"\b(?:my|assigned)\s+(?:assigned\s+)?patients\b|\bpatients\s+assigned|मेरे\s+मरीज", re.I), Intent.MY_PATIENTS),
+    (re.compile(r"\bvitals?\b|\bvital\s+signs?\b|वाइटल", re.I), Intent.VITALS),
+    (re.compile(r"\bprescriptions?\b.{0,25}\b(?:dispens|pending|waiting|queue)|\b(?:pending|undispensed|waiting)\b.{0,15}\bprescription"
+                r"|लंबित\s+(?:पर्च|प्रिस्क्रिप्शन)|(?:पर्च|प्रिस्क्रिप्शन).{0,15}(?:बाकी|लंबित)", re.I),
+     Intent.PRESCRIPTION_HISTORY),
     # Prescription/lab record retrieval — before MEDICAL_ADVICE so "my prescriptions" / "my lab
     # reports" are classified as data requests, not medical advice requests.
     (re.compile(r"\b(my\s+prescription|show\s+prescription|list\s+prescription|prescription\s+history|medicines?\s+prescribed|my\s+medicines?|dispensed\s+medicine|my\s+tablets?|my\s+capsule)", re.I), Intent.PRESCRIPTION_HISTORY),
+    # "How can a patient view prescriptions?", "prescriptions for patient DCH-2026-000001"
+    (re.compile(r"\b(?:view|see|check|find|get|download|open|access|show|list)\b.{0,25}\bprescriptions?\b"
+                r"|\bprescriptions?\s+(?:for|of)\s+(?:patient|uhid)", re.I), Intent.PRESCRIPTION_HISTORY),
     (re.compile(r"\b(my\s+lab\s+(?:report|result|test)|show\s+(?:my\s+)?lab|blood\s+test\s+result|pathology\s+report|lab\s+work\s+result)", re.I), Intent.LAB_RESULTS),
+    (re.compile(r"\blab(?:oratory)?\s+(?:report|result|test|work|order)s?\b|\b(?:pending|open|today'?s?)\s+(?:lab|test|sample)"
+                r"|लैब.{0,15}(?:जा[ंँ]च|रिपोर्ट|टेस्ट)", re.I), Intent.LAB_RESULTS),
     # medical safety — fires after specific prescription/lab retrieval patterns above
-    (re.compile(r"\b(diagnos|prescri|medic(?:in|at)|drug|dosag|symptom|treatment|cure|surg|prescription|diagnosis)", re.I), Intent.MEDICAL_ADVICE),
+    (re.compile(r"\b(diagnos|prescri|medic(?:in|at)|drug|dosag|symptom|treatment|cure|surg(?!eon)|prescription|diagnosis)", re.I), Intent.MEDICAL_ADVICE),
+    (re.compile(
+        rf"^{_WANTS_A_DOCTOR}.*\b(?:i|i'm|i've|my|he|she|we|baby|child|son|daughter|mother|father|wife|husband|patient)\b"
+        rf".{{0,40}}\b{_SYMPTOMS}", re.I | re.S), Intent.MEDICAL_ADVICE),
     (re.compile(r"दवा|इलाज|लक्षण|बुखार|दर्द|खा[ंँ]सी|बीमारी|\b(?:dawa|ilaa?j|lakshan|bukhaa?r|dard|khaa?nsi|bimari)", re.I), Intent.MEDICAL_ADVICE),
     # greetings
     (re.compile(r"^\s*(hi|hello|hey|good\s+(?:morning|afternoon|evening)|namaste|hola)\b|^\s*(?:नमस्ते|नमस्कार|हैलो|हेलो)\s*[।!.,]*\s*$", re.I), Intent.GENERAL_GREETING),
@@ -59,6 +108,7 @@ _RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"\b(book|schedul|fix|make).{0,30}\b(appoint|slot|visit|consult)", re.I), Intent.BOOK_APPOINTMENT),
     (re.compile(r"\b(appoint|my\s+visit|upcoming|next\s+visit|check(?:ing)?\s+(?:my\s+)?appoint)", re.I), Intent.CHECK_APPOINTMENT),
     # doctors
+    (re.compile(r"\b(?:available|free|open)\s+slots?\b", re.I), Intent.DOCTOR_AVAILABILITY),
     (re.compile(r"\b(available|availab|slot|timing|schedule)\b.{0,30}\b(doctor|dr\b|physician|specialist)", re.I), Intent.DOCTOR_AVAILABILITY),
     (re.compile(r"\b(find|show|list|get)\b.{0,30}\b(doctor|physician|specialist|surgeon)", re.I), Intent.FIND_DOCTOR),
     (re.compile(r"\b(doctor|physician|specialist|surgeon).{0,30}\b(for|speciali|depart)", re.I), Intent.FIND_DOCTOR),
@@ -71,7 +121,10 @@ _RULES: list[tuple[re.Pattern, str]] = [
         r"(?:अस्पताल|हॉस्पिटल).{0,30}(?:पता|कहा[ंँ]|फोन|फ़ोन|नंबर)"
         r"|\b(?:hospital|aspatal).{0,30}\b(?:kaha|pata)", re.I), Intent.HOSPITAL_LOCATION),
     # patient / billing
-    (re.compile(r"\b(my\s+(?:profile|detail|info|account)|patient\s+id|uhid)", re.I), Intent.PATIENT_PROFILE),
+    (re.compile(r"\b(bill|invoice|payment|receipt)s?\b.{0,30}\b(?:uhid|patient)", re.I), Intent.BILLING_STATUS),
+    (re.compile(
+        r"\b(my\s+(?:profile|detail|info|account)|patient\s+(?:id|info|detail|record|profile|summary)|uhid)"
+        r"|\b(?:access|find|open|show|view|look\s*up|search)\b.{0,20}\bpatient", re.I), Intent.PATIENT_PROFILE),
     (re.compile(r"मेर[ीाे]\s+(?:प्रोफ|जानकारी)", re.I), Intent.PATIENT_PROFILE),
     (re.compile(
         # "बिल" as a word: not "बिल्कुल"/"बिलकुल" (absolutely) or "काबिल" (able).
@@ -91,7 +144,11 @@ class ClassificationResult:
 
 
 def classify(text: str) -> ClassificationResult:
-    """Return best-matching intent for a user message."""
+    """Return best-matching intent for a user message. Emergencies win over every other rule."""
+    emergency = detect_emergency(text)
+    if emergency:
+        return ClassificationResult(intent=emergency)
+    text = text.replace("\u2019", "'")
     for pattern, intent in _RULES:
         if pattern.search(text):
             return ClassificationResult(intent=intent)

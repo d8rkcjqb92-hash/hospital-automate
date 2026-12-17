@@ -135,6 +135,21 @@ def check_llm() -> CheckResult:
     return _check_openai_compatible("llm", provider.base_url, provider.api_key, provider.default_model)
 
 
+def check_chatbot_llm() -> CheckResult:
+    """The assistant's own AI (CHATBOT_*), local model first."""
+    from chatbot.services.ai.config import configured_providers
+
+    providers = configured_providers()
+    if not providers:
+        return CheckResult("chatbot_llm", BLOCKED, "CHATBOT_AI_ENABLED is off, or no CHATBOT_LOCAL_* / CHATBOT_CLOUD_* "
+                                                   "provider is usable; replies come from hospital data")
+    results = [_check_openai_compatible("chatbot_llm", p.base_url, p.api_key, p.model) for p in providers]
+    failed = [result.detail for result in results if result.status != PASS]
+    if failed:
+        return CheckResult("chatbot_llm", FAIL, "; ".join(failed))
+    return CheckResult("chatbot_llm", PASS, "; ".join(result.detail for result in results))
+
+
 def google_auth_error(redirect_url: str) -> str:
     """Google reports a bad client in an encoded ``authError`` query value."""
     match = re.search(r"authError=([^&]+)", redirect_url or "")
@@ -203,7 +218,7 @@ def check_push() -> CheckResult:
 
 
 ALL_CHECKS = (check_twilio_verify, check_twilio_messaging, check_email, check_stt, check_llm,
-              check_google_client, check_push)
+              check_chatbot_llm, check_google_client, check_push)
 
 
 def run_all_checks() -> list:

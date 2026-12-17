@@ -1,0 +1,59 @@
+# The hospital chat's own model server, kept on the hospital's private network.
+#
+#   docker compose -f docker-compose.prod.yml -f deploy/medgemma/docker-compose.medgemma.yml \
+#       --env-file deploy/medgemma/.env.medgemma up -d medgemma
+#
+# Rules this file keeps:
+#   * No `ports:` - nothing outside the Docker network can reach the model, and no
+#     browser or phone ever talks to it. Only Django (the backend and Celery
+#     containers) does, as http://medgemma:11434/v1.
+#   * The model is not loaded into Django's workers; it runs here, alone.
+#   * Weights live in a named volume and are fetched by the operator after the
+#     licence has been accepted (see docs/MEDGEMMA_LOCAL_DEPLOYMENT_GUIDE.md). Nothing
+#     here downloads them on its own.
+#
+# This server has not been run with MedGemma 2 by the project yet: first start on
+# suitable hardware, then run scripts/chatbot_model_eval.py before switching the chat on.
+
+services:
+  medgemma:
+    image: ${MEDGEMMA_IMAGE:-ollama/ollama:latest}
+    container_name: hms-medgemma
+    restart: unless-stopped
+    environment:
+      # One model at a time, a few answers at once: a busy server queues
+      # instead of running out of memory.
+      OLLAMA_NUM_PARALLEL: ${MEDGEMMA_PARALLEL:-2}
+      OLLAMA_MAX_LOADED_MODELS: 1
+      OLLAMA_KEEP_ALIVE: ${MEDGEMMA_KEEP_ALIVE:-30m}
+      OLLAMA_HOST: 0.0.0.0:11434
+    volumes:
+      - medgemma_models:/root/.ollama
+    networks:
+      - default
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    # Needs the NVIDIA container toolkit on the host. On a CPU-only test machine
+    # remove the `reservations` block; the E4B model then runs slowly but works.
+    deploy:
+      resources:
+        limits:
+          memory: ${MEDGEMMA_MEMORY_LIMIT:-24g}
+        reservations:
+          devices:
+            - driver: nvidia
+              count: ${MEDGEMMA_GPU_COUNT:-1}
+              capabilities: [gpu]
+
+volumes:
+  medgemma_models:
+
+networks:
+  default:
+    # Created by docker-compose.prod.yml; the model joins the same private network.
+    name: hms-prod-network
+    external: true

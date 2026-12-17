@@ -108,10 +108,15 @@ TENANCY_EXEMPTIONS = {
     "users.staff_admin.StaffSignInLockView": (OWN_CHECKS, "Admin of the acting hospital, its own staff only"),
     "users.staff_invite.StaffInviteView": (OWN_CHECKS, "Admin or Manager of the acting hospital"),
     "users.staff_invite.StaffInviteResendView": (OWN_CHECKS, "Admin or Manager of the acting hospital"),
-    # AI Chatbot — own hospital-membership checks via user_belongs_to_hospital()
-    "chatbot.views.ChatView": (OWN_CHECKS, "Checks the caller belongs to the target hospital; scoped to that hospital's data"),
-    "chatbot.views.ConversationListView": (OWN_CHECKS, "Lists only conversations belonging to the caller's hospital"),
-    "chatbot.views.ConversationDetailView": (OWN_CHECKS, "Checks conversation's hospital matches the caller's membership"),
+    # AI Chatbot: membership is resolved per request (chatbot/services/access.py) and
+    # records are read through the portal's own viewsets (chatbot/services/portal_reads.py)
+    "chatbot.views.ChatView": (OWN_CHECKS, "Active membership of the acting hospital; 403 otherwise"),
+    "chatbot.views.ChatStreamView": (OWN_CHECKS, "As ChatView, and checked again while streaming"),
+    "chatbot.views.GenerationView": (OWN_CHECKS, "The caller's own, in hospitals they still belong to"),
+    "chatbot.views.GenerationStopView": (OWN_CHECKS, "The caller's own, in hospitals they still belong to"),
+    "chatbot.views.ConversationListView": (OWN_CHECKS, "The caller's own, in hospitals they still belong to"),
+    "chatbot.views.ConversationDetailView": (OWN_CHECKS, "The caller's own, in hospitals they still belong to"),
+    "chatbot.views.ChatbotStatusView": (PUBLIC, "Whether the assistant is on; no tenant data"),
     # Server configuration only (clinical staff); no patient or hospital rows
     "ai_scribe.views.AICapabilitiesView": (PUBLIC, "Which AI providers/models are configured; no tenant data"),
     # Provider callbacks
