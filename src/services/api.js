@@ -360,6 +360,8 @@ async function request(url, options = {}) {
 
 // Requests that wait on an email or SMS provider before the server answers.
 const DELIVERY_TIMEOUT_MS = 30000
+// Longer than the server's own 30-second limit on an AI answer.
+const CHAT_TIMEOUT_MS = 40000
 
 // Clinical records and patients are never erased: removing one marks it
 // entered in error, and the server requires the reason (R-03).
@@ -379,7 +381,7 @@ const api = {
   // the hospital assistant; answers {reply, conversation_id, intent, suggested_questions}.
   chatbot: {
     chat: async (data) =>
-      request(`${API_BASE_URL}/chatbot/chat/`, { method: 'POST', ...jsonBody(data) }),
+      request(`${API_BASE_URL}/chatbot/chat/`, { method: 'POST', timeout: CHAT_TIMEOUT_MS, ...jsonBody(data) }),
   },
   auth: {
     // The tokens are httpOnly cookies; this only says whether a session exists.

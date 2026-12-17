@@ -1,5 +1,9 @@
 # AI Chatbot Backend — Implementation Report
 
+> **Superseded on 2026-12-17.** This describes the first version. `llm_service.py`,
+> `response_service.py` and the use of `AI_SCRIBE_*` settings no longer exist. The current
+> contract, AI settings and known limits are in [CHATBOT_API.md](CHATBOT_API.md).
+
 **Date:** 2026-12-13  
 **Status:** Complete — 18/18 tests passing
 

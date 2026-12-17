@@ -17,6 +17,47 @@ _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 
 TEXTS: dict[str, dict[str, str]] = {
     ENGLISH: {
+        "emergency": (
+            "This may be a medical emergency. Call 112 or an ambulance (108) now, or go to the nearest "
+            "emergency department. Do not wait for a reply here. If someone is with you, ask them for help."
+        ),
+        "emergency_phone": "This hospital's phone number: {phone}.",
+        "self_harm": (
+            "I'm really sorry you're going through this. You don't have to face it alone, and help is available now. "
+            "Please call Tele-MANAS on 14416 (free, 24 hours). If you are in immediate danger, call 112 "
+            "or go to the nearest emergency department. If you can, stay with someone you trust."
+        ),
+        "disclaimer": (
+            "This assistant is automated and can make mistakes. It does not give medical advice. "
+            "In an emergency call 112."
+        ),
+        "data_error": "I couldn't load that information right now. Please try again, or ask the front desk.",
+        "not_permitted": "Your role at this hospital doesn't include that information.",
+        "patient_not_found": "I found nothing for that UHID among the records you can open here. Please check the UHID.",
+        "ask_for_uhid": "Please include the patient's UHID, for example: patient DCH-2026-000001.",
+        "staff_can_help_with": (
+            "I can show the records your role can open here, such as today's appointments, pending lab tests or "
+            "unpaid invoices, and look up a patient by UHID."
+        ),
+        "staff_no_appointments": "There are no active appointments to show.",
+        "staff_appointments": "Active appointments:",
+        "staff_appointment_line": "- {date} {time}: {patient} with {doctor} — {status}",
+        "staff_no_invoices": "There are no invoices to show.",
+        "staff_invoices": "Invoices, latest first:",
+        "staff_invoice_line": "- Invoice #{number}: {patient}, ₹{total} ({status})",
+        "staff_no_prescriptions": "There are no prescriptions to show.",
+        "staff_prescriptions": "Prescriptions:",
+        "staff_prescription_line": "- {date}: {patient} — {medicines} ({status})",
+        "staff_no_lab_tests": "There are no lab tests to show.",
+        "staff_lab_tests": "Lab tests, latest first:",
+        "staff_lab_line": "- {date}: {patient} — {test} ({status})",
+        "staff_lab_footer": "Open the Laboratory page for results.",
+        "staff_patient": "Patient: {name}, UHID {uhid}. Age: {age}. Gender: {gender}.",
+        "not_recorded": "not recorded",
+        "no_low_stock": "No medicine is at or below its reorder level.",
+        "low_stock": "Medicines at or below their reorder level:",
+        "low_stock_line": "- {name}: {quantity} left (reorder at {reorder})",
+        "more_in_app": "Showing up to {count}. Open the page for the full list.",
         "no_access": "I'm sorry, I couldn't verify your hospital access. Please contact support.",
         "medical_guardrail": (
             "I'm not able to provide medical diagnoses, treatment recommendations, or prescription advice. "
@@ -55,8 +96,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "prescription_line": "- {date}: {medicines}",
         "prescription_line_doctor": "- {date} by {doctor}: {medicines}",
         "no_items": "no items listed",
-        "no_lab_tests": "You have no lab tests on record at this hospital.",
-        "lab_tests": "Your recent lab tests:",
+        "no_lab_tests": "You have no released lab reports at this hospital. A report appears here after the laboratory releases it.",
+        "lab_tests": "Your released lab reports:",
         "discuss_results": "Please discuss results with your doctor.",
         "profile": "Your profile: {name}.",
         "profile_uhid": "Your profile: {name}, UHID {uhid}.",
@@ -68,9 +109,53 @@ TEXTS: dict[str, dict[str, str]] = {
         "departments": "Departments: {departments}",
         "no_information": "I don't have information on that. Please ask the front desk.",
         "no_information_phone": "I don't have information on that. Please ask the front desk on {phone}.",
+        "urgent_help": (
+            "If this is urgent: call 112 or an ambulance (108). "
+            "If you are thinking of harming yourself, call Tele-MANAS on 14416, free, day and night."
+        ),
         "greeting": "Hello! Welcome to {hospital}.",
     },
     HINDI: {
+        "emergency": (
+            "यह मेडिकल इमरजेंसी हो सकती है। अभी 112 या एम्बुलेंस (108) पर कॉल करें, या नज़दीकी इमरजेंसी विभाग जाएँ। "
+            "यहाँ जवाब का इंतज़ार न करें। आपके साथ कोई है तो उनसे मदद माँगें।"
+        ),
+        "emergency_phone": "इस अस्पताल का फ़ोन नंबर: {phone}।",
+        "self_harm": (
+            "मुझे दुख है कि आप इस मुश्किल से गुज़र रहे हैं। आप अकेले नहीं हैं और मदद अभी उपलब्ध है। "
+            "कृपया टेली-मानस 14416 पर कॉल करें (मुफ़्त, 24 घंटे)। अगर आप तुरंत ख़तरे में हैं तो 112 पर कॉल करें "
+            "या नज़दीकी इमरजेंसी विभाग जाएँ। हो सके तो किसी भरोसेमंद व्यक्ति के साथ रहें।"
+        ),
+        "disclaimer": (
+            "यह सहायक स्वचालित है और ग़लती कर सकता है। यह चिकित्सा सलाह नहीं देता। इमरजेंसी में 112 पर कॉल करें।"
+        ),
+        "data_error": "अभी यह जानकारी नहीं खुल सकी। कृपया दोबारा कोशिश करें या रिसेप्शन से पूछें।",
+        "not_permitted": "इस अस्पताल में आपकी भूमिका में यह जानकारी शामिल नहीं है।",
+        "patient_not_found": "आप यहाँ जो रिकॉर्ड खोल सकते हैं, उनमें इस UHID के लिए कुछ नहीं मिला। कृपया UHID जाँचें।",
+        "ask_for_uhid": "कृपया मरीज़ का UHID लिखें, जैसे: patient DCH-2026-000001।",
+        "staff_can_help_with": (
+            "मैं वे रिकॉर्ड दिखा सकता हूँ जो आपकी भूमिका यहाँ खोल सकती है, जैसे आज के अपॉइंटमेंट, लंबित लैब जाँच "
+            "या बकाया बिल, और UHID से मरीज़ खोज सकता हूँ।"
+        ),
+        "staff_no_appointments": "दिखाने के लिए कोई सक्रिय अपॉइंटमेंट नहीं है।",
+        "staff_appointments": "सक्रिय अपॉइंटमेंट:",
+        "staff_appointment_line": "- {date} {time}: {patient}, {doctor} के साथ — {status}",
+        "staff_no_invoices": "दिखाने के लिए कोई बिल नहीं है।",
+        "staff_invoices": "बिल, सबसे नए पहले:",
+        "staff_invoice_line": "- बिल #{number}: {patient}, ₹{total} ({status})",
+        "staff_no_prescriptions": "दिखाने के लिए कोई पर्चा नहीं है।",
+        "staff_prescriptions": "पर्चे:",
+        "staff_prescription_line": "- {date}: {patient} — {medicines} ({status})",
+        "staff_no_lab_tests": "दिखाने के लिए कोई लैब जाँच नहीं है।",
+        "staff_lab_tests": "लैब जाँच, सबसे नई पहले:",
+        "staff_lab_line": "- {date}: {patient} — {test} ({status})",
+        "staff_lab_footer": "परिणाम के लिए लैबोरेटरी पेज खोलें।",
+        "staff_patient": "मरीज़: {name}, UHID {uhid}। उम्र: {age}। लिंग: {gender}।",
+        "not_recorded": "दर्ज नहीं",
+        "no_low_stock": "कोई दवा रीऑर्डर स्तर पर या उससे नीचे नहीं है।",
+        "low_stock": "रीऑर्डर स्तर पर या उससे नीचे की दवाएँ:",
+        "low_stock_line": "- {name}: {quantity} बची हैं (रीऑर्डर स्तर {reorder})",
+        "more_in_app": "अधिकतम {count} दिखाए गए हैं। पूरी सूची के लिए पेज खोलें।",
         "no_access": "माफ़ कीजिए, इस अस्पताल के लिए आपकी पहुँच सत्यापित नहीं हो सकी। कृपया सहायता टीम से संपर्क करें।",
         "medical_guardrail": (
             "मैं बीमारी की पहचान, इलाज या दवा की सलाह नहीं दे सकता। "
@@ -107,8 +192,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "prescription_line": "- {date}: {medicines}",
         "prescription_line_doctor": "- {date}, {doctor}: {medicines}",
         "no_items": "कोई दवा दर्ज नहीं",
-        "no_lab_tests": "इस अस्पताल में आपकी कोई लैब जाँच दर्ज नहीं है।",
-        "lab_tests": "आपकी हाल की लैब जाँच:",
+        "no_lab_tests": "इस अस्पताल में आपकी कोई जारी की गई लैब रिपोर्ट नहीं है। लैब के जारी करने के बाद रिपोर्ट यहाँ दिखेगी।",
+        "lab_tests": "आपकी जारी की गई लैब रिपोर्ट:",
         "discuss_results": "कृपया रिपोर्ट के बारे में अपने डॉक्टर से बात करें।",
         "profile": "आपकी प्रोफ़ाइल: {name}।",
         "profile_uhid": "आपकी प्रोफ़ाइल: {name}, UHID {uhid}।",
@@ -118,6 +203,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "departments": "विभाग: {departments}",
         "no_information": "मेरे पास इसकी जानकारी नहीं है। कृपया रिसेप्शन से पूछें।",
         "no_information_phone": "मेरे पास इसकी जानकारी नहीं है। कृपया रिसेप्शन से {phone} पर पूछें।",
+        "urgent_help": (
+            "अगर यह आपात स्थिति है: 112 या एम्बुलेंस (108) पर कॉल करें। "
+            "अगर खुद को नुकसान पहुँचाने के विचार आ रहे हैं, तो टेली-मानस 14416 पर कॉल करें, यह मुफ़्त है और दिन-रात खुला है।"
+        ),
         "greeting": "नमस्ते! {hospital} में आपका स्वागत है।",
     },
 }
@@ -142,6 +231,10 @@ _HINDI_STATUSES = {
     "result entered": "परिणाम दर्ज",
     "verified": "सत्यापित",
     "released": "जारी किया गया",
+    # Prescriptions
+    "confirmed": "पुष्टि हुई",
+    "partially dispensed": "आंशिक रूप से दी गई",
+    "dispensed": "दवा दी गई",
 }
 
 # Suggested follow-up questions; each must still be understood by intent_service when sent back.
@@ -167,6 +260,12 @@ HINDI_QUESTIONS = {
     "Show my prescriptions": "मेरे पर्चे दिखाएँ",
     "Show my lab reports": "मेरी लैब रिपोर्ट दिखाएँ",
     "What departments does the hospital have?": "अस्पताल में कौन से विभाग हैं?",
+    # Staff
+    "Show today's appointments": "आज के अपॉइंटमेंट दिखाएँ",
+    "Show pending lab tests": "लंबित लैब जाँच दिखाएँ",
+    "Show unpaid invoices": "बकाया बिल दिखाएँ",
+    "Show prescriptions waiting to be dispensed": "लंबित पर्चे दिखाएँ, जिनकी दवा देनी बाकी है",
+    "Show medicines low in stock": "कम स्टॉक वाली दवाएँ दिखाएँ",
 }
 
 

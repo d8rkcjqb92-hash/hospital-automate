@@ -403,6 +403,10 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'audit.tasks.cleanup_old_audit_logs',
         'schedule': 86400.0,
     },
+    'purge-old-chatbot-conversations': {
+        'task': 'chatbot.tasks.purge_old_conversations',
+        'schedule': 86400.0,
+    },
 }
 
 
@@ -592,6 +596,7 @@ REST_FRAMEWORK['DEFAULT_THROTTLE_RATES'] = {
     'otp': '3/minute',
     'password_reset': '2/hour',
     'ai': '30/minute',
+    'chatbot': '30/minute',
     'audio_upload': '10/minute',
     'fhir': '60/minute',
     'hl7': '60/minute',

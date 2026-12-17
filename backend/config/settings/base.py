@@ -243,6 +243,8 @@ REST_FRAMEWORK = {
         'otp': '3/minute',
         'password_reset': '2/hour',
         'ai': '30/minute',
+        # Questions to the assistant, per user (chatbot/views.py).
+        'chatbot': '30/minute',
         'audio_upload': '10/minute',
         'fhir': '60/minute',
         'hl7': '60/minute',
@@ -502,6 +504,44 @@ AI_SCRIBE_STT_API_KEY = os.environ.get('AI_SCRIBE_STT_API_KEY') or os.environ.ge
 AI_SCRIBE_STT_BASE_URL = os.environ.get('AI_SCRIBE_STT_BASE_URL', 'https://api.openai.com/v1')
 AI_SCRIBE_STT_MODEL = os.environ.get('AI_SCRIBE_STT_MODEL', 'whisper-1')
 AI_SCRIBE_STT_PROVIDER = os.environ.get('AI_SCRIBE_STT_PROVIDER', '')  # whisper_api, whisper_local, google
+
+# AI Chatbot (backend/chatbot). Separate from the scribe: it never uses the
+# AI_SCRIBE_* key, address or switch. With AI off, or when no provider answers,
+# replies are written from hospital data.
+CHATBOT_ENABLED = os.environ.get('CHATBOT_ENABLED', 'True').lower() == 'true'
+CHATBOT_AI_ENABLED = os.environ.get('CHATBOT_AI_ENABLED', 'False').lower() == 'true'
+# First choice: an OpenAI-compatible server (Ollama, vLLM) on the hospital's own
+# network. Its address must be private, or be listed in CHATBOT_LOCAL_ALLOWED_HOSTS.
+CHATBOT_LOCAL_BASE_URL = os.environ.get('CHATBOT_LOCAL_BASE_URL', '')
+CHATBOT_LOCAL_MODEL = os.environ.get('CHATBOT_LOCAL_MODEL', 'medgemma2')
+CHATBOT_LOCAL_API_KEY = os.environ.get('CHATBOT_LOCAL_API_KEY', '')
+CHATBOT_LOCAL_ALLOWED_HOSTS = [
+    host.strip() for host in os.environ.get('CHATBOT_LOCAL_ALLOWED_HOSTS', '').split(',') if host.strip()
+]
+# Optional second choice, off unless switched on. Gets only questions made entirely
+# of public words ("what is an MRI scan"); never free text, records or earlier messages.
+CHATBOT_CLOUD_ENABLED = os.environ.get('CHATBOT_CLOUD_ENABLED', 'False').lower() == 'true'
+CHATBOT_CLOUD_BASE_URL = os.environ.get('CHATBOT_CLOUD_BASE_URL', '')
+CHATBOT_CLOUD_MODEL = os.environ.get('CHATBOT_CLOUD_MODEL', '')
+CHATBOT_CLOUD_API_KEY = os.environ.get('CHATBOT_CLOUD_API_KEY', '')
+CHATBOT_AI_TEMPERATURE = float(os.environ.get('CHATBOT_AI_TEMPERATURE', '0.3'))
+CHATBOT_AI_MAX_TOKENS = int(os.environ.get('CHATBOT_AI_MAX_TOKENS', '512'))
+# Extra tries with the same provider when it fails before its first word.
+CHATBOT_AI_RETRIES = int(os.environ.get('CHATBOT_AI_RETRIES', '1'))
+CHATBOT_AI_CONNECT_TIMEOUT_SECONDS = float(os.environ.get('CHATBOT_AI_CONNECT_TIMEOUT_SECONDS', '3'))
+# Longest silence between two pieces of an answer, the first word included.
+CHATBOT_AI_READ_TIMEOUT_SECONDS = float(os.environ.get('CHATBOT_AI_READ_TIMEOUT_SECONDS', '25'))
+# Whole answer: streamed, and for clients that wait for it. The second stays
+# below the mobile app's own 40 seconds; both stay below gunicorn and nginx.
+CHATBOT_AI_TOTAL_TIMEOUT_SECONDS = float(os.environ.get('CHATBOT_AI_TOTAL_TIMEOUT_SECONDS', '50'))
+CHATBOT_BLOCKING_TIMEOUT_SECONDS = float(os.environ.get('CHATBOT_BLOCKING_TIMEOUT_SECONDS', '30'))
+# Each AI answer holds a web thread; production has 8 (GUNICORN_WORKERS x THREADS).
+# Beyond this many at once, replies come from hospital data.
+CHATBOT_MAX_ACTIVE_AI_REPLIES = int(os.environ.get('CHATBOT_MAX_ACTIVE_AI_REPLIES', '4'))
+# Chats hold health information. Days until a chat its user deleted is erased, and
+# until an unused one is (0 keeps it: the hospital must choose this deliberately).
+CHATBOT_DELETED_RETENTION_DAYS = int(os.environ.get('CHATBOT_DELETED_RETENTION_DAYS', '30'))
+CHATBOT_RETENTION_DAYS = int(os.environ.get('CHATBOT_RETENTION_DAYS', '0'))
 
 # FHIR Configuration
 FHIR_ENABLED = True
