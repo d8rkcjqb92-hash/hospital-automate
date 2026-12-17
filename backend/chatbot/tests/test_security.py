@@ -142,7 +142,7 @@ class MalformedInputTests(SecurityTestCase):
             {"message": {"$ne": 1}, "hospital_id": self.hospital.pk},
             {"message": "hi", "hospital_id": "1 OR 1=1"},
             {"message": "hi", "hospital_id": self.hospital.pk, "conversation_id": "not-a-uuid"},
-            {"message": "null byte \x00 and emoji \U0001f600 and ‮ reversal", "hospital_id": self.hospital.pk},
+            {"message": "null byte \x00 and emoji \U0001f600 and \u202e reversal", "hospital_id": self.hospital.pk},
             {"message": "' OR '1'='1'; DROP TABLE users; --", "hospital_id": self.hospital.pk},
             {"message": "<script>alert(1)</script>", "hospital_id": self.hospital.pk},
         ]
