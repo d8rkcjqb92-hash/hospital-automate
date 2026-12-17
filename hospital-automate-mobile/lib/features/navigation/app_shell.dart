@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -35,7 +37,7 @@ class _AppShellState extends State<AppShell> {
       builder: (context, _) {
         final session = services.session.state;
         final groups = session.isStaff
-            ? visibleStaffNav(session.canView)
+            ? visibleStaffNav(session.canView, role: session.activeRole)
             : session.isPatient
             ? patientNav
             : guestStaffNav();
@@ -51,7 +53,7 @@ class _AppShellState extends State<AppShell> {
           VoidCallback? onToggle,
           VoidCallback? onClose,
         }) => Sidebar(
-          groups: groups,
+          groups: session.isPatient ? patientSidebarNav : groups,
           location: widget.location,
           session: session,
           collapsed: collapsed,
@@ -60,6 +62,7 @@ class _AppShellState extends State<AppShell> {
           onNavigate: (item) => _go(item.path, closeDrawer: onClose != null),
           onSignIn: () =>
               _go(AppRoutes.staffLogin, closeDrawer: onClose != null),
+          onSelectHospital: services.session.selectHospital,
         );
 
         final drawerWidth = (width * AppDimensions.drawerViewportFraction)
@@ -72,14 +75,23 @@ class _AppShellState extends State<AppShell> {
               ? null
               : () => _scaffoldKey.currentState?.openDrawer(),
           onNavigate: (item) => _go(item.path),
-          onSignIn: (staff) =>
-              _go(staff ? AppRoutes.staffLogin : AppRoutes.patientLogin),
           onSignOut: () => _signOut(services),
           onOpenSettings: () => _go(AppRoutes.settings),
           onSelectHospital: services.session.selectHospital,
         );
 
-        final railCollapsed = mode == _SidebarMode.rail || _collapsed;
+        // The patient sidebar is wider and has no collapse button.
+        final railCollapsed =
+            mode == _SidebarMode.rail || (_collapsed && !session.isPatient);
+        // In landscape a camera cutout adds a left inset; the sidebar pads
+        // itself by it, so it must also be wider.
+        final sidebarWidth =
+            (railCollapsed
+                ? AppDimensions.sidebarRailWidth
+                : session.isPatient
+                ? AppDimensions.patientSidebarWidth
+                : AppDimensions.sidebarWidth) +
+            MediaQuery.paddingOf(context).left;
         return Scaffold(
           key: _scaffoldKey,
           drawer: mode == _SidebarMode.full
@@ -92,36 +104,48 @@ class _AppShellState extends State<AppShell> {
                   ),
                 ),
           drawerScrimColor: Theme.of(context).colorScheme.scrim,
-          body: Row(
+          // The header spans the full width, under the status bar; the
+          // sidebar starts below it.
+          body: Column(
             children: [
-              if (mode != _SidebarMode.drawer)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  // In landscape a camera cutout adds a left inset; the
-                  // sidebar pads itself by it, so it must also be wider.
-                  width:
-                      (railCollapsed
-                          ? AppDimensions.sidebarRailWidth
-                          : AppDimensions.sidebarWidth) +
-                      MediaQuery.paddingOf(context).left,
-                  child: sidebar(
-                    collapsed: railCollapsed,
-                    onToggle: mode == _SidebarMode.full
-                        ? () => setState(() => _collapsed = !_collapsed)
-                        : () => _scaffoldKey.currentState?.openDrawer(),
-                  ),
-                ),
+              header,
               Expanded(
-                // The sidebar already covers the left inset; don't pad twice.
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeLeft: mode != _SidebarMode.drawer,
-                  child: Column(
-                    children: [
-                      header,
-                      Expanded(child: AppBackdrop(child: widget.child)),
-                    ],
-                  ),
+                child: Row(
+                  children: [
+                    if (mode != _SidebarMode.drawer)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        width: sidebarWidth,
+                        // The header already covers the top inset.
+                        child: MediaQuery.removePadding(
+                          context: context,
+                          removeTop: true,
+                          child: _MinWidthClip(
+                            minWidth: sidebarWidth,
+                            child: sidebar(
+                              collapsed: railCollapsed,
+                              onToggle: mode == _SidebarMode.rail
+                                  ? () =>
+                                        _scaffoldKey.currentState?.openDrawer()
+                                  : session.isPatient
+                                  ? null
+                                  : () => setState(
+                                      () => _collapsed = !_collapsed,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Expanded(
+                      // The sidebar already covers the left inset; don't pad
+                      // twice.
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        removeLeft: mode != _SidebarMode.drawer,
+                        child: AppBackdrop(child: widget.child),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -149,3 +173,29 @@ class _AppShellState extends State<AppShell> {
 }
 
 enum _SidebarMode { drawer, rail, full }
+
+/// Lays [child] out at [minWidth] or wider and clips the rest, so the sidebar
+/// does not overflow while it widens from the rail.
+class _MinWidthClip extends StatelessWidget {
+  const _MinWidthClip({required this.minWidth, required this.child});
+
+  final double minWidth;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = math.max(minWidth, constraints.maxWidth);
+        return ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: width,
+            maxWidth: width,
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}

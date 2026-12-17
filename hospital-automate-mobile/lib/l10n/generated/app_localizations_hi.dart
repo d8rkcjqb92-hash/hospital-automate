@@ -4994,30 +4994,30 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get permDescAdmin =>
-      'Full system access to all modules and administration';
+      'सभी मॉड्यूल और प्रशासन तक पूरी पहुँच';
 
   @override
   String get permDescDoctor =>
-      'Access to patients, consultations, appointments, lab results and prescriptions';
+      'मरीज़, परामर्श, अपॉइंटमेंट, लैब रिपोर्ट और पर्चों तक पहुँच';
 
   @override
   String get permDescNurse =>
-      'Manage patient vitals, queue triage, and view appointments';
+      'मरीज़ों के वाइटल्स, कतार ट्राइएज और अपॉइंटमेंट देखना';
 
   @override
   String get permDescCompounder =>
-      'Dispense medicines, manage stock and pharmacy orders';
+      'दवा देना, स्टॉक और फ़ार्मेसी ऑर्डर संभालना';
 
   @override
   String get permDescReceptionist =>
-      'Patient registration, token generation, appointments, and billing';
+      'मरीज़ पंजीकरण, टोकन, अपॉइंटमेंट और बिलिंग';
 
   @override
   String get permDescPharmacist =>
-      'Manage pharmacy inventory, sales, and dispensing';
+      'फ़ार्मेसी स्टॉक, बिक्री और दवा वितरण संभालना';
 
   @override
-  String get permDescLabStaff => 'Manage laboratory tests and results';
+  String get permDescLabStaff => 'लैब जाँच और रिपोर्ट संभालना';
 
   @override
   String get permDescRadiologyStaff =>
@@ -5025,18 +5025,18 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get permDescBloodBankStaff =>
-      'Manage blood inventory, requests, and transactions';
+      'रक्त भंडार, अनुरोध और लेन-देन संभालना';
 
   @override
   String get permDescBillingStaff =>
-      'Manage invoices, payments, and insurance claims';
+      'बिल, भुगतान और बीमा दावे संभालना';
 
   @override
-  String get permDescInventoryStaff => 'Manage procurement and stock';
+  String get permDescInventoryStaff => 'खरीद और स्टॉक संभालना';
 
   @override
   String get permDescHospitalManager =>
-      'Hospital-level administration and oversight';
+      'अस्पताल स्तर का प्रशासन और निगरानी';
 
   @override
   String get roleRadiologyStaff => 'रेडियोलॉजी स्टाफ़';

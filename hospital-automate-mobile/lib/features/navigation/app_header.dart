@@ -8,13 +8,12 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/avatar.dart';
-import '../../shared/widgets/hms_button.dart';
 import '../dashboard/role_homes.dart';
 import 'header_dialogs.dart';
 import 'nav_config.dart';
 
 /// Navbar.jsx: the teal top bar. Menu button (narrow screens), page search,
-/// hospital switcher, language switch, then sign-in or the profile menu.
+/// hospital switcher, language switch, then the profile menu when signed in.
 class AppHeader extends StatelessWidget {
   const AppHeader({
     super.key,
@@ -23,7 +22,6 @@ class AppHeader extends StatelessWidget {
     required this.groups,
     required this.onOpenNavigation,
     required this.onNavigate,
-    required this.onSignIn,
     required this.onSignOut,
     required this.onOpenSettings,
     required this.onSelectHospital,
@@ -37,8 +35,6 @@ class AppHeader extends StatelessWidget {
   final VoidCallback? onOpenNavigation;
   final ValueChanged<NavItem> onNavigate;
 
-  /// `true` for staff sign-in, `false` for patient sign-in.
-  final ValueChanged<bool> onSignIn;
   final VoidCallback onSignOut;
   final VoidCallback onOpenSettings;
   final ValueChanged<int> onSelectHospital;
@@ -111,8 +107,9 @@ class AppHeader extends StatelessWidget {
                     ),
                     const SizedBox(width: AppSpacing.x1_5),
                     _LanguageToggle(locale: locale),
-                    const SizedBox(width: AppSpacing.x1_5),
-                    if (session.isSignedIn)
+                    // Guests sign in from the home popup or the sidebar.
+                    if (session.isSignedIn) ...[
+                      const SizedBox(width: AppSpacing.x1_5),
                       Flexible(
                         child: _ProfileButton(
                           session: session,
@@ -120,9 +117,8 @@ class AppHeader extends StatelessWidget {
                           onSignOut: onSignOut,
                           onOpenSettings: onOpenSettings,
                         ),
-                      )
-                    else
-                      ..._signInButtons(l10n, width),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -131,43 +127,6 @@ class AppHeader extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  /// "Patient sign in" from `sm` up, then "Staff sign in". Below 360 px the
-  /// staff button keeps only its icon (with a tooltip) so the bar fits.
-  List<Widget> _signInButtons(AppLocalizations l10n, double width) {
-    if (width < _compactHeaderWidth) {
-      return [
-        _HeaderIconButton(
-          icon: LucideIcons.logIn,
-          tooltip: l10n.staffSignIn,
-          onTap: () => onSignIn(true),
-        ),
-      ];
-    }
-    return [
-      if (width >= AppBreakpoints.sm) ...[
-        Flexible(
-          child: HmsButton(
-            label: l10n.patientSignIn,
-            onPressed: () => onSignIn(false),
-            variant: HmsButtonVariant.secondary,
-            surface: HmsSurface.card,
-            size: HmsButtonSize.small,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.x1_5),
-      ],
-      Flexible(
-        child: HmsButton(
-          label: l10n.staffSignIn,
-          icon: LucideIcons.logIn,
-          onPressed: () => onSignIn(true),
-          surface: HmsSurface.card,
-          size: HmsButtonSize.small,
-        ),
-      ),
-    ];
   }
 
   Future<void> _openJump(BuildContext context) async {

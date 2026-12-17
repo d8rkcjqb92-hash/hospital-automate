@@ -106,4 +106,46 @@ void main() {
     expect(findNavMatch('/admin/users')?.item.path, '/admin/users');
     expect(findNavMatch('/patients-archive'), isNull);
   });
+
+  test('Radiology Staff do not see Laboratory, as on the web', () {
+    List<String> paths(String role) => [
+      for (final g in visibleStaffNav(
+        (module) => module == null || module == 'Laboratory',
+        role: role,
+      ))
+        for (final i in g.items) i.path,
+    ];
+
+    expect(paths('Radiology Staff'), isNot(contains('/laboratory')));
+    expect(paths('Radiology Staff'), contains('/radiology'));
+    expect(paths('Lab Staff'), contains('/laboratory'));
+  });
+
+  test('every sidebar entry has its emoji icon', () {
+    for (final group in [...staffNav, ...patientSidebarNav]) {
+      for (final item in group.items) {
+        expect(item.emoji, isNotNull, reason: item.path);
+      }
+    }
+  });
+
+  test('the patient sidebar is the web list, without headings', () {
+    expect(patientSidebarNav.single.showsHeading, isFalse);
+    expect(
+      [
+        for (final i in patientSidebarNav.single.items)
+          '${i.emoji} ${i.label(en)}',
+      ],
+      [
+        '🏠 Home',
+        '📅 My Appointments',
+        '🎫 My Queue / Token',
+        '🗂️ My Medical Records',
+        '💊 My Prescriptions',
+        '🧪 My Lab Reports',
+        '🧾 My Bills',
+        '🔔 Notifications / Consent',
+      ],
+    );
+  });
 }

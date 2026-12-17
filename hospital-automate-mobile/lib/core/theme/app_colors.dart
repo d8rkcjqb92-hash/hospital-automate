@@ -59,8 +59,11 @@ abstract final class AppColors {
   static const canvasTop = Color(0xFF004A4B);
   static const canvasBottom = Color(0xFF004D4F);
 
-  /// Fine light dot grid over the canvas: rgb(160 235 238 / 0.16).
-  static const canvasDot = Color(0x29A0EBEE);
+  /// Fine light dot grid over the canvas: rgb(190 246 248 / 0.8).
+  static const canvasDot = Color(0xCCBEF6F8);
+
+  /// The same dots lit up near the pointer: rgb(200 252 254 / 0.95).
+  static const canvasDotLit = Color(0xF2C8FCFE);
 
   /// Text written straight on the canvas.
   static const onCanvas = Color(0xFFFFFFFF);
@@ -119,24 +122,35 @@ abstract final class AppColors {
   static const cardTintWarning = Color(0xFF475736);
   static const cardTintDanger = Color(0xFF494243);
 
-  // Sidebar: the same teal as the home page canvas, with light text, so the
-  // drawer reads as part of the page instead of a near-black panel.
-  static const sidebar = canvasTop;
-  static const sidebarEdge = cardEdge;
-  static const sidebarText = onCanvasMuted;
-  static const sidebarIcon = onCardMuted;
-  static const sidebarActiveText = brand800;
-  static const sidebarActiveIcon = brand600;
-  static const sidebarActiveFill = surface;
-  static const sidebarTileFill = card;
-  static const sidebarTileEdge = cardEdge;
-  static const sidebarIconWell = glassIconWell;
+  // Sidebar (Sidebar.jsx): a green gradient with white text.
+  static const sidebarGradient = [
+    Color(0xFF00636A),
+    Color(0xFF005A5F),
+    Color(0xFF004A4F),
+  ];
+  static const sidebarEdge = Color(0x802A8F95); // #2a8f95/50
+  static const sidebarText = Color(0xD9FFFFFF); // white/85
+  static const sidebarActiveText = Color(0xFFFFFFFF);
+  static const sidebarCollapseIcon = Color(0xBFFFFFFF); // white/75
+  static const sidebarCloseIcon = Color(0xCCFFFFFF); // white/80
+  static const sidebarHover = Color(0x1AFFFFFF); // white/10
   static const sidebarDivider = Color(0x1AFFFFFF); // white/10
-  static const sidebarGroupLabel = onCardMuted;
+  static const sidebarGroupLabel = Color(0x99D6EEEF); // brand-100/60
   static const sidebarSubtitle = Color(0xB3AFDDE0); // brand-200/70
-  static const sidebarFooterText = onCanvasMuted;
-  static const brandMarkFill = Color(0x2646A5AE); // brand-400/15
-  static const brandMarkRing = Color(0x4D7EC4CA); // brand-300/30
+  static const sidebarFooterNote = Color(0x99FFFFFF); // white/60
+  static const sidebarHospitalFill = Color(0x1AFFFFFF); // white/10
+  static const sidebarHospitalRing = Color(0x26FFFFFF); // white/15
+
+  // Current page (`ACTIVE_TILE`): raised teal with a cyan ring and glow.
+  static const sidebarActiveGradient = [Color(0xFF1B9097), Color(0xFF0C6B71)];
+  static const sidebarActiveRing = Color(0x995FD3D8); // #5fd3d8/60
+  static const sidebarActiveGlow = Color(0x4040D6DC); // rgb(64 214 220/0.25)
+  static const sidebarActiveShadow = Color(0x8C000000); // black/55
+  static const sidebarActiveSheen = Color(0x4DFFFFFF); // white/30
+
+  static const brandMarkGradient = [Color(0xFF1AA3A8), Color(0xFF0B6F74)];
+  static const brandMarkRing = Color(0x4DFFFFFF); // white/30
+  static const brandMarkShadow = Color(0x80000000); // black/50
 
   /// Backdrop behind the mobile drawer (`bg-ink-950/50`).
   static const scrim = Color(0x800D1319);

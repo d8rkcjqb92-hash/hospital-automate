@@ -14,13 +14,22 @@ class NavItem {
     required this.label,
     required this.icon,
     required this.module,
+    this.emoji,
+    this.hideFor = const {},
     this.end = false,
   });
 
   final String path;
   final LocalizedText label;
   final IconData icon;
+
+  /// The sidebar icon (`NAV_EMOJI` in Sidebar.jsx). Entries without one show
+  /// [icon], which search and page headings use as well.
+  final String? emoji;
   final String? module;
+
+  /// Roles that hold [module] but must not see this entry.
+  final Set<String> hideFor;
 
   /// Matches only the exact path (React Router `end`), not its children.
   final bool end;
@@ -44,8 +53,8 @@ class NavGroup {
   final List<NavItem> items;
   final bool adminOnly;
 
-  /// The Overview group is drawn without a heading, as on the web.
-  bool get showsHeading => id != 'overview';
+  /// Overview and the patient menu are drawn without a heading, as on the web.
+  bool get showsHeading => id != 'overview' && id != patientSidebarGroupId;
 }
 
 /// Staff navigation, item for item the web's `STAFF_NAV` (src/config/navigation.js).
@@ -56,6 +65,7 @@ final List<NavGroup> staffNav = [
     items: [
       NavItem(
         path: '/',
+        emoji: '🏠',
         label: (t) => t.navHome,
         icon: LucideIcons.house,
         module: null,
@@ -69,18 +79,21 @@ final List<NavGroup> staffNav = [
     items: [
       NavItem(
         path: '/patients',
+        emoji: '🧑‍🤝‍🧑',
         label: (t) => t.navPatients,
         icon: LucideIcons.usersRound,
         module: 'Patients',
       ),
       NavItem(
         path: '/appointments',
+        emoji: '📅',
         label: (t) => t.navAppointments,
         icon: LucideIcons.calendarDays,
         module: 'Appointments',
       ),
       NavItem(
         path: '/queue',
+        emoji: '🎫',
         label: (t) => t.navQueue,
         icon: LucideIcons.listOrdered,
         module: 'Queue',
@@ -94,36 +107,42 @@ final List<NavGroup> staffNav = [
       // Consultation reuses the Doctors permission gate (no separate module exists).
       NavItem(
         path: '/consultation',
+        emoji: '👨‍⚕️',
         label: (t) => t.navConsultation,
         icon: LucideIcons.stethoscope,
         module: 'Doctors',
       ),
       NavItem(
         path: '/prescription',
+        emoji: '📄',
         label: (t) => t.navPrescription,
         icon: LucideIcons.fileText,
         module: 'Prescriptions',
       ),
       NavItem(
         path: '/nurses',
+        emoji: '❤️',
         label: (t) => t.navNurses,
         icon: LucideIcons.heartPulse,
         module: 'Nurses',
       ),
       NavItem(
         path: '/ipd',
+        emoji: '🛏️',
         label: (t) => t.navIpd,
         icon: LucideIcons.bedDouble,
         module: 'IPD',
       ),
       NavItem(
         path: '/emergency',
+        emoji: '🚑',
         label: (t) => t.navEmergency,
         icon: LucideIcons.siren,
         module: 'Emergency',
       ),
       NavItem(
         path: '/ai-scribe',
+        emoji: '✨',
         label: (t) => t.navAiScribe,
         icon: LucideIcons.sparkles,
         module: 'AIScribe',
@@ -136,30 +155,37 @@ final List<NavGroup> staffNav = [
     items: [
       NavItem(
         path: '/laboratory',
+        emoji: '🧪',
         label: (t) => t.navLaboratory,
         icon: LucideIcons.flaskConical,
         module: 'Laboratory',
+        // They hold Laboratory for imaging, but have no lab-test access.
+        hideFor: {'Radiology Staff'},
       ),
       NavItem(
         path: '/radiology',
+        emoji: '🩻',
         label: (t) => t.navRadiology,
         icon: LucideIcons.scanSearch,
         module: 'Laboratory',
       ),
       NavItem(
         path: '/pharmacy',
+        emoji: '💊',
         label: (t) => t.navPharmacy,
         icon: LucideIcons.pill,
         module: 'Pharmacy',
       ),
       NavItem(
         path: '/compounter',
+        emoji: '💉',
         label: (t) => t.navCompounder,
         icon: LucideIcons.syringe,
         module: 'Compounders',
       ),
       NavItem(
         path: '/blood-bank',
+        emoji: '🩸',
         label: (t) => t.navBloodBank,
         icon: LucideIcons.droplet,
         module: 'BloodBank',
@@ -172,12 +198,14 @@ final List<NavGroup> staffNav = [
     items: [
       NavItem(
         path: '/billing',
+        emoji: '🧾',
         label: (t) => t.navBilling,
         icon: LucideIcons.receiptIndianRupee,
         module: 'Billing',
       ),
       NavItem(
         path: '/inventory',
+        emoji: '📦',
         label: (t) => t.navInventory,
         icon: LucideIcons.package,
         module: 'Inventory',
@@ -185,12 +213,14 @@ final List<NavGroup> staffNav = [
       // Every staff member applies for leave here; other tabs follow the role.
       NavItem(
         path: '/services',
+        emoji: '🏥',
         label: (t) => t.navHospitalServices,
         icon: LucideIcons.ambulance,
         module: null,
       ),
       NavItem(
         path: '/reports',
+        emoji: '📊',
         label: (t) => t.navReports,
         icon: LucideIcons.chartColumn,
         module: 'Reports',
@@ -203,6 +233,7 @@ final List<NavGroup> staffNav = [
     items: [
       NavItem(
         path: '/doctors',
+        emoji: '🧑‍⚕️',
         label: (t) => t.navDoctors,
         icon: LucideIcons.userRound,
         module: 'Doctors',
@@ -216,6 +247,7 @@ final List<NavGroup> staffNav = [
     items: [
       NavItem(
         path: '/admin',
+        emoji: '🗂️',
         label: (t) => t.navAdminDashboard,
         icon: LucideIcons.layoutDashboard,
         module: null,
@@ -223,42 +255,49 @@ final List<NavGroup> staffNav = [
       ),
       NavItem(
         path: '/admin/users',
+        emoji: '👤',
         label: (t) => t.navUsers,
         icon: LucideIcons.users,
         module: 'Users',
       ),
       NavItem(
         path: '/admin/roles',
+        emoji: '🛡️',
         label: (t) => t.navRoles,
         icon: LucideIcons.shieldCheck,
         module: 'Roles',
       ),
       NavItem(
         path: '/admin/hospitals',
+        emoji: '🏨',
         label: (t) => t.navHospitals,
         icon: LucideIcons.hospital,
         module: 'Hospitals',
       ),
       NavItem(
         path: '/admin/departments',
+        emoji: '🏢',
         label: (t) => t.navDepartments,
         icon: LucideIcons.clipboardList,
         module: 'Departments',
       ),
       NavItem(
         path: '/admin/nurse-duty',
+        emoji: '🗓️',
         label: (t) => t.navNurseDuty,
         icon: LucideIcons.calendarClock,
         module: 'Departments',
       ),
       NavItem(
         path: '/admin/permissions',
+        emoji: '🔑',
         label: (t) => t.navPermissions,
         icon: LucideIcons.keyRound,
         module: 'Permissions',
       ),
       NavItem(
         path: '/admin/audit',
+        emoji: '📜',
         label: (t) => t.navAuditLog,
         icon: LucideIcons.history,
         module: 'Permissions',
@@ -266,12 +305,14 @@ final List<NavGroup> staffNav = [
       // Review queue for break-glass grants.
       NavItem(
         path: '/emergency-access',
+        emoji: '🚨',
         label: (t) => t.navEmergencyAccess,
         icon: LucideIcons.shieldAlert,
         module: null,
       ),
       NavItem(
         path: '/admin/security',
+        emoji: '🔒',
         label: (t) => t.navSecuritySettings,
         icon: LucideIcons.shieldCheck,
         module: 'Permissions',
@@ -284,6 +325,7 @@ final List<NavGroup> staffNav = [
     items: [
       NavItem(
         path: '/settings',
+        emoji: '⚙️',
         label: (t) => t.settings,
         icon: LucideIcons.settings,
         module: null,
@@ -302,7 +344,10 @@ const adminModules = [
 ];
 
 /// Navigation filtered to what the current role may view.
-List<NavGroup> visibleStaffNav(bool Function(String? module) canView) {
+List<NavGroup> visibleStaffNav(
+  bool Function(String? module) canView, {
+  String? role,
+}) {
   final hasAdminAccess = adminModules.any(canView);
   return [
     for (final group in staffNav)
@@ -313,7 +358,9 @@ List<NavGroup> visibleStaffNav(bool Function(String? module) canView) {
           adminOnly: group.adminOnly,
           items: [
             for (final item in group.items)
-              if (item.module == null || canView(item.module)) item,
+              if ((item.module == null || canView(item.module)) &&
+                  !item.hideFor.contains(role))
+                item,
           ],
         ),
   ].where((group) => group.items.isNotEmpty).toList();
@@ -325,8 +372,9 @@ List<NavGroup> guestStaffNav() => [
     if (!group.adminOnly) group,
 ];
 
-/// Patient portal navigation, item for item the web's `PatientLayout.jsx`.
-/// Home is `/` in the app (the web uses `/patient`); the rest keep the web paths.
+/// Every patient page, for routes, search and breadcrumbs. The sidebar shows
+/// [patientSidebarNav]. Home is `/` in the app (the web uses `/patient`); the
+/// rest keep the web paths.
 final List<NavGroup> patientNav = [
   NavGroup(
     id: 'patient-overview',
@@ -334,6 +382,7 @@ final List<NavGroup> patientNav = [
     items: [
       NavItem(
         path: '/',
+        emoji: '🏠',
         label: (t) => t.patientNavHome,
         icon: LucideIcons.house,
         module: null,
@@ -347,42 +396,49 @@ final List<NavGroup> patientNav = [
     items: [
       NavItem(
         path: '/patient/appointments',
+        emoji: '📅',
         label: (t) => t.patientNavAppointments,
         icon: LucideIcons.calendarDays,
         module: null,
       ),
       NavItem(
         path: '/patient/queue',
+        emoji: '🎫',
         label: (t) => t.patientNavQueue,
         icon: LucideIcons.ticket,
         module: null,
       ),
       NavItem(
         path: '/patient/documents',
+        emoji: '🗂️',
         label: (t) => t.patientNavRecords,
         icon: LucideIcons.fileText,
         module: null,
       ),
       NavItem(
         path: '/patient/prescriptions',
+        emoji: '💊',
         label: (t) => t.patientNavPrescriptions,
         icon: LucideIcons.pill,
         module: null,
       ),
       NavItem(
         path: '/patient/lab-results',
+        emoji: '🧪',
         label: (t) => t.patientNavLab,
         icon: LucideIcons.flaskConical,
         module: null,
       ),
       NavItem(
         path: '/patient/bills',
+        emoji: '🧾',
         label: (t) => t.patientNavBills,
         icon: LucideIcons.receiptIndianRupee,
         module: null,
       ),
       NavItem(
         path: '/patient/consent',
+        emoji: '🔔',
         label: (t) => t.patientNavConsent,
         icon: LucideIcons.bell,
         module: null,
@@ -408,10 +464,35 @@ final List<NavGroup> patientNav = [
     items: [
       NavItem(
         path: '/settings',
+        emoji: '⚙️',
         label: (t) => t.settings,
         icon: LucideIcons.settings,
         module: null,
       ),
+    ],
+  ),
+];
+
+const patientSidebarGroupId = 'patient-sidebar';
+
+/// App pages that are not in the web's patient sidebar. They open from the
+/// patient home page, the header's profile menu and search.
+const _notInPatientSidebar = {
+  '/patient/notifications',
+  '/patient/profile',
+  '/settings',
+};
+
+/// The patient sidebar, item for item the web's `PatientLayout.jsx`: one
+/// list without headings.
+final List<NavGroup> patientSidebarNav = [
+  NavGroup(
+    id: patientSidebarGroupId,
+    label: (t) => t.groupPatientPortal,
+    items: [
+      for (final group in patientNav)
+        for (final item in group.items)
+          if (!_notInPatientSidebar.contains(item.path)) item,
     ],
   ),
 ];

@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Bell, Check, ChevronDown, LogIn, LogOut, Settings, UserCog } from "lucide-react"
+import { Bell, Check, ChevronDown, LogOut, Settings, UserCog } from "lucide-react"
 import { useRole } from "../assets/context/RoleContext.jsx"
 import { useAuth } from "../assets/context/AuthContext.jsx"
 import { useLanguage } from "../assets/context/LanguageContext.jsx"
 import { timeAgo } from "../utils/activityText.js"
 import { Avatar } from "./ui"
-import { SignInLink } from "./auth/SignInDialog.jsx"
 import api from "../services/api.js"
 
 /*
@@ -152,26 +151,6 @@ export function NotificationsMenu({ hospitalId, canRead = true }) {
   )
 }
 
-function GuestSignIn() {
-  const { t } = useLanguage()
-  return (
-    <div className="flex items-center gap-1.5">
-      <SignInLink
-        to="/patient-login"
-        className="hidden h-9 items-center rounded-lg border border-line-strong bg-white px-3 text-[13px] font-medium text-ink-800 hover:bg-ink-50 sm:inline-flex"
-      >
-        {t("Patient sign in")}
-      </SignInLink>
-      <SignInLink
-        to="/staff-login"
-        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-600 px-3 text-[13px] font-medium text-white hover:bg-brand-700"
-      >
-        <LogIn size={15} aria-hidden="true" />{" "}{t("Staff sign in")}
-      </SignInLink>
-    </div>
-  )
-}
-
 /** Roles from the server that this staff user may switch between. */
 function useSwitchableRoles() {
   const { activeRoleName, roles } = useRole()
@@ -223,7 +202,8 @@ export function UserMenu() {
   const { t } = useLanguage()
   const switchableRoles = useSwitchableRoles()
 
-  if (!isLoggedIn) return <GuestSignIn />
+  // Guests sign in from the home page popup or the sidebar.
+  if (!isLoggedIn) return null
 
   const displayName = isStaff
     ? user?.username || user?.user?.username || activeRoleName || "User"

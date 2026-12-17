@@ -56,13 +56,13 @@
 .hms-backdrop__grid {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(circle, rgb(160 235 238 / 0.16) 1px, transparent 1.5px);
+  background-image: radial-gradient(circle, rgb(190 246 248 / 0.8) 1px, transparent 1.6px);
   background-size: 24px 24px;
 }
 
 /* The same grid in brand teal, revealed only in a circle around the pointer */
 .hms-backdrop__grid--lit {
-  background-image: radial-gradient(circle, rgb(150 240 244 / 0.45) 1.1px, transparent 1.6px);
+  background-image: radial-gradient(circle, rgb(200 252 254 / 0.95) 1.2px, transparent 1.8px);
   -webkit-mask-image: radial-gradient(240px circle at var(--pointer-x) var(--pointer-y), #000, transparent 70%);
   mask-image: radial-gradient(240px circle at var(--pointer-x) var(--pointer-y), #000, transparent 70%);
   opacity: var(--pointer-on);
