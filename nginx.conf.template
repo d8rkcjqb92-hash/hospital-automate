@@ -66,6 +66,9 @@ http {
     # Many staff share one hospital NAT address; per-account lockout is in Django.
     limit_req_zone $binary_remote_addr zone=auth:10m rate=30r/m;
     limit_req_zone $binary_remote_addr zone=ai:10m rate=30r/m;
+    # Assistant questions. A hospital shares one NAT address, so this only stops
+    # floods; the limit per user (30 a minute) is in Django.
+    limit_req_zone $binary_remote_addr zone=chatbot:10m rate=300r/m;
     # 429, not the default 503: a throttled client is not a server outage.
     limit_req_status 429;
 
@@ -230,6 +233,25 @@ http {
             proxy_connect_timeout 10s;
             proxy_send_timeout 300s;
             proxy_read_timeout 300s;
+        }
+
+        # Assistant questions; chat/stream/ answers with Server-Sent Events, so
+        # nothing may be buffered. Django sends a heartbeat every 10 seconds.
+        location ~ ^/api/(v1/)?chatbot/chat/ {
+            limit_req zone=chatbot burst=60 nodelay;
+            proxy_pass http://backend;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header X-Request-ID $http_x_request_id;
+            proxy_connect_timeout 10s;
+            proxy_send_timeout 60s;
+            proxy_read_timeout 60s;
+            proxy_buffering off;
+            proxy_cache off;
         }
 
         location /api/ {

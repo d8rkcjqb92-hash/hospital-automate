@@ -150,6 +150,15 @@ AI_SCRIBE_STT_PROVIDER = ''
 AI_SCRIBE_API_KEY = ''
 
 
+# The chatbot never calls a real model from tests, even if .env configures one.
+CHATBOT_ENABLED = True
+CHATBOT_AI_ENABLED = False
+CHATBOT_LOCAL_BASE_URL = ''
+CHATBOT_LOCAL_ALLOWED_HOSTS = []
+CHATBOT_CLOUD_ENABLED = False
+CHATBOT_CLOUD_API_KEY = ''
+
+
 # ============================================================
 # FHIR/HL7/ABDM - Testing (Disabled)
 # ============================================================
