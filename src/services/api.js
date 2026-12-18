@@ -442,8 +442,10 @@ const api = {
       if (search) params.set('search', search)
       return request(`${API_BASE_URL}/chatbot/conversations/?${params.toString()}`)
     },
-    conversation: async (id, { before } = {}) =>
-      request(`${API_BASE_URL}/chatbot/conversations/${id}/${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+    conversation: async (id, { before } = {}) => {
+      const query = before ? `?before=${encodeURIComponent(before)}` : ''
+      return request(`${API_BASE_URL}/chatbot/conversations/${id}/${query}`)
+    },
     renameConversation: async (id, title) =>
       request(`${API_BASE_URL}/chatbot/conversations/${id}/`, { method: 'PATCH', ...jsonBody({ title }) }),
     deleteConversation: async (id) =>
