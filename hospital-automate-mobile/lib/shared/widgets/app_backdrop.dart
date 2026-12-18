@@ -89,9 +89,8 @@ class _BackdropPainter extends CustomPainter {
   }) {
     final radius = side * _washReach;
     final paint = Paint()
-      ..shader = RadialGradient(
-        colors: [color, color.withAlpha(0)],
-      ).createShader(Rect.fromCircle(center: center, radius: radius));
+      ..shader = RadialGradient(colors: [color, color.withAlpha(0)])
+          .createShader(Rect.fromCircle(center: center, radius: radius));
     canvas.drawCircle(center, radius, paint);
   }
 
