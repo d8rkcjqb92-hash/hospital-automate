@@ -1,10 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/routing/app_routes.dart';
+import '../../core/security/session_controller.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/app_backdrop.dart';
+import '../chatbot/chat_controller.dart';
+import '../chatbot/chatbot_button.dart';
 import 'app_header.dart';
 import 'nav_config.dart';
 import 'sidebar.dart';
@@ -14,9 +18,17 @@ import 'sidebar.dart';
 /// * tablets (768–1023): persistent icon rail, drawer for the full menu;
 /// * wide screens (≥ 1024): full sidebar that collapses to the rail.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.location, required this.child});
+  const AppShell({
+    super.key,
+    required this.location,
+    required this.modalOpen,
+    required this.child,
+  });
 
   final String location;
+
+  /// Whether a dialog or bottom sheet covers the page (see `ModalTracker`).
+  final ValueListenable<bool> modalOpen;
   final Widget child;
 
   @override
@@ -26,6 +38,27 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _collapsed = false;
+
+  /// The assistant's conversation: it outlives its panel and page changes.
+  late final ChatController _chat;
+
+  @override
+  void initState() {
+    super.initState();
+    final services = AppScope.read(context);
+    _chat = ChatController(
+      repository: services.chat,
+      memory: services.chatMemory,
+      session: services.session,
+      locale: services.locale,
+    );
+  }
+
+  @override
+  void dispose() {
+    _chat.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -92,36 +125,58 @@ class _AppShellState extends State<AppShell> {
                   ),
                 ),
           drawerScrimColor: Theme.of(context).colorScheme.scrim,
-          body: Row(
+          // The assistant answers from the signed-in person's records.
+          // Family members are view-only: the server refuses their messages.
+          floatingActionButton:
+              session.isSignedIn &&
+                  session.user?.accountType != AccountType.proxy
+              ? ValueListenableBuilder(
+                  valueListenable: widget.modalOpen,
+                  builder: (_, open, fab) =>
+                      Visibility(visible: !open, child: fab!),
+                  child: ChatbotFab(controller: _chat),
+                )
+              : null,
+          // The header spans the full width, under the status bar; the
+          // sidebar starts below it.
+          body: Column(
             children: [
-              if (mode != _SidebarMode.drawer)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  // In landscape a camera cutout adds a left inset; the
-                  // sidebar pads itself by it, so it must also be wider.
-                  width:
-                      (railCollapsed
-                          ? AppDimensions.sidebarRailWidth
-                          : AppDimensions.sidebarWidth) +
-                      MediaQuery.paddingOf(context).left,
-                  child: sidebar(
-                    collapsed: railCollapsed,
-                    onToggle: mode == _SidebarMode.full
-                        ? () => setState(() => _collapsed = !_collapsed)
-                        : () => _scaffoldKey.currentState?.openDrawer(),
-                  ),
-                ),
+              header,
               Expanded(
-                // The sidebar already covers the left inset; don't pad twice.
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeLeft: mode != _SidebarMode.drawer,
-                  child: Column(
-                    children: [
-                      header,
-                      Expanded(child: AppBackdrop(child: widget.child)),
-                    ],
-                  ),
+                child: Row(
+                  children: [
+                    if (mode != _SidebarMode.drawer)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        // In landscape a camera cutout adds a left inset; the
+                        // sidebar pads itself by it, so it must also be wider.
+                        width:
+                            (railCollapsed
+                                ? AppDimensions.sidebarRailWidth
+                                : AppDimensions.sidebarWidth) +
+                            MediaQuery.paddingOf(context).left,
+                        // The header already covers the top inset.
+                        child: MediaQuery.removePadding(
+                          context: context,
+                          removeTop: true,
+                          child: sidebar(
+                            collapsed: railCollapsed,
+                            onToggle: mode == _SidebarMode.full
+                                ? () => setState(() => _collapsed = !_collapsed)
+                                : () => _scaffoldKey.currentState?.openDrawer(),
+                          ),
+                        ),
+                      ),
+                    Expanded(
+                      // The sidebar already covers the left inset; don't pad
+                      // twice.
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        removeLeft: mode != _SidebarMode.drawer,
+                        child: AppBackdrop(child: widget.child),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

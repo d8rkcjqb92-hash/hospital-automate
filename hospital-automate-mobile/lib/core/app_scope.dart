@@ -5,6 +5,8 @@ import '../features/ai/data/ai_repository.dart';
 import '../features/ai/data/scribe_recorder.dart';
 import '../features/auth/auth_service.dart';
 import '../features/billing/data/billing_repository.dart';
+import '../features/chatbot/data/chat_memory.dart';
+import '../features/chatbot/data/chat_repository.dart';
 import '../features/laboratory/data/lab_repository.dart';
 import '../features/dashboard/dashboard_repository.dart';
 import '../features/doctor/data/doctor_repository.dart';
@@ -74,6 +76,8 @@ class AppServices {
     this.deviceFilesOverride,
     this.erCareOverride,
     this.ipdBedsOverride,
+    this.chatOverride,
+    this.chatMemoryOverride,
   });
 
   final ApiConfig config;
@@ -228,6 +232,19 @@ class AppServices {
 
   /// Releasing an admission's bed.
   IpdBedsRepository get ipdBeds => ipdBedsOverride ?? ApiIpdBedsRepository(api);
+
+  /// Tests pass a fake here; the app uses the API (see [chat]).
+  final ChatRepository? chatOverride;
+
+  /// The AI assistant opened from the round button on every page.
+  ChatRepository get chat => chatOverride ?? ApiChatRepository(api);
+
+  /// Tests pass a memory-only one here (see [chatMemory]).
+  final ChatMemory? chatMemoryOverride;
+
+  /// Which conversation to bring back after the app restarts.
+  ChatMemory get chatMemory =>
+      chatMemoryOverride ?? const SharedPreferencesChatMemory();
 
   /// Tests pass a fake microphone here.
   final ScribeRecorder Function()? scribeRecorderFactory;

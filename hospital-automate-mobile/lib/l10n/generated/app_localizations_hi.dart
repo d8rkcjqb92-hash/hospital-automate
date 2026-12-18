@@ -9318,4 +9318,126 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get imgCannotShow =>
       'यह फ़ाइल प्रकार फ़ोन पर नहीं दिखाया जा सकता। इसे वेब पर खोलें।';
+
+  @override
+  String get chatOpen => 'एआई सहायक खोलें';
+
+  @override
+  String get chatClose => 'चैट बंद करें';
+
+  @override
+  String get chatSubtitle => 'आपका अस्पताल सहायक';
+
+  @override
+  String get chatWelcome => 'नमस्ते! हॉस्पिटल ऑटोमेट में आपका स्वागत है।';
+
+  @override
+  String get chatHowHelp => 'मैं आज आपकी क्या मदद कर सकता हूँ?';
+
+  @override
+  String get chatQuickQuestions => 'झटपट सवाल';
+
+  @override
+  String get chatAskAppointments => 'मेरे आने वाले अपॉइंटमेंट दिखाएँ।';
+
+  @override
+  String get chatAskDoctor => 'उपलब्ध डॉक्टर खोजें।';
+
+  @override
+  String get chatAskBill => 'मेरे बिल की स्थिति क्या है?';
+
+  @override
+  String get chatAskBooking => 'अपॉइंटमेंट कैसे बुक करूँ?';
+
+  @override
+  String get chatAskDepartments => 'कौन-कौन से विभाग उपलब्ध हैं?';
+
+  @override
+  String get chatHint => 'अपने अस्पताल के बारे में कुछ भी पूछें…';
+
+  @override
+  String get chatSend => 'संदेश भेजें';
+
+  @override
+  String get chatNoReply =>
+      'माफ़ कीजिए, जवाब नहीं बन सका। कृपया फिर से कोशिश करें।';
+
+  @override
+  String get chatHistory => 'पुरानी चैट';
+
+  @override
+  String get chatNew => 'नई चैट';
+
+  @override
+  String get chatHuman => 'किसी व्यक्ति से बात करें';
+
+  @override
+  String get chatStop => 'जवाब रोकें';
+
+  @override
+  String get chatBack => 'चैट पर वापस जाएँ';
+
+  @override
+  String get chatStopped => 'आपने यह जवाब रोक दिया।';
+
+  @override
+  String get chatInterrupted => 'यह जवाब पूरा होने से पहले रुक गया।';
+
+  @override
+  String get chatEarlier => 'पहले के संदेश दिखाएँ';
+
+  @override
+  String get chatSearch => 'चैट खोजें';
+
+  @override
+  String get chatNoMatch => 'आपकी खोज से कोई चैट नहीं मिली।';
+
+  @override
+  String get chatNoHistory => 'आपकी चैट यहाँ दिखेंगी।';
+
+  @override
+  String get chatName => 'चैट का नाम';
+
+  @override
+  String get chatSaveName => 'नाम सेव करें';
+
+  @override
+  String get chatRename => 'चैट का नाम बदलें';
+
+  @override
+  String get chatDelete => 'चैट हटाएँ';
+
+  @override
+  String get chatDeleteAsk => 'यह चैट हटाएँ?';
+
+  @override
+  String get chatDeleteYes => 'हटाएँ';
+
+  @override
+  String get chatKeep => 'रहने दें';
+
+  @override
+  String get chatMore => 'और दिखाएँ';
+
+  @override
+  String get chatAskToday => 'आज के अपॉइंटमेंट दिखाएँ';
+
+  @override
+  String get chatFrontDesk => 'कृपया अस्पताल के रिसेप्शन पर पूछें।';
+
+  @override
+  String get chatCopyPhone => 'फ़ोन नंबर कॉपी करें';
+
+  @override
+  String get chatCopied => 'कॉपी हो गया';
+
+  @override
+  String get chatStillAnswering =>
+      'इस सवाल का जवाब अभी बन रहा है। कृपया थोड़ा इंतज़ार करें।';
+
+  @override
+  String get chatOff => 'सहायक अभी बंद है। कृपया रिसेप्शन से संपर्क करें।';
+
+  @override
+  String get chatTyping => 'एआई लिख रहा है';
 }

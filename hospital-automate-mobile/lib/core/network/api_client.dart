@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:math';
 
@@ -113,20 +114,82 @@ class ApiClient {
 
   /// POST [body]. Pass an [idempotencyKey] (see [newIdempotencyKey]) for
   /// writes the backend de-duplicates, and reuse it when retrying.
+  /// [receiveTimeout] allows for slow answers (the AI assistant).
   Future<T> post<T>(
     String path, {
     Object? body,
     String? idempotencyKey,
     bool anonymous = false,
+    Duration? receiveTimeout,
     required JsonDecoder<T> decode,
   }) => _send(
     () => dio.post<Object?>(
       _relative(path),
       data: body,
-      options: _options(anonymous: anonymous, idempotencyKey: idempotencyKey),
+      options: _options(
+        anonymous: anonymous,
+        idempotencyKey: idempotencyKey,
+      ).copyWith(receiveTimeout: receiveTimeout),
     ),
     decode,
   );
+
+  /// POST [body] and read the answer as it arrives (Server-Sent Events).
+  /// Token, hospital and one token renewal work as for [post]. A refusal
+  /// before the stream starts, a broken connection and a silence longer than
+  /// [silenceLimit] all surface as [ApiException].
+  Stream<List<int>> postForStream(
+    String path, {
+    Object? body,
+    required Duration silenceLimit,
+    CancelToken? cancelToken,
+  }) async* {
+    try {
+      final response = await dio.post<ResponseBody>(
+        _relative(path),
+        data: body,
+        cancelToken: cancelToken,
+        options: Options(
+          extra: const {_anonymousKey: false},
+          headers: const {'Accept': 'text/event-stream'},
+          responseType: ResponseType.stream,
+          // Dio applies this to each wait for more data, not to the whole.
+          receiveTimeout: silenceLimit,
+        ),
+      );
+      // Not yield*: that would pass a broken connection's error on as it is,
+      // past the handlers below.
+      await for (final bytes in response.data!.stream) {
+        yield bytes;
+      }
+    } on DioException catch (error) {
+      throw ApiException.fromDio(await _withReadBody(error));
+    } on Exception catch (_) {
+      // The socket closed part-way (HttpException, SocketException).
+      throw const ApiException(kind: ApiErrorKind.network);
+    }
+  }
+
+  /// A refused stream request still holds its JSON error unread.
+  static Future<DioException> _withReadBody(DioException error) async {
+    final response = error.response;
+    final body = response?.data;
+    if (response == null || body is! ResponseBody) return error;
+    Object? json;
+    try {
+      json = jsonDecode(await utf8.decodeStream(body.stream));
+    } on Exception {
+      // Not JSON (a proxy's error page): the status says enough.
+      json = null;
+    }
+    return error.copyWith(
+      response: Response<Object?>(
+        requestOptions: response.requestOptions,
+        statusCode: response.statusCode,
+        data: json,
+      ),
+    );
+  }
 
   Future<T> patch<T>(
     String path, {

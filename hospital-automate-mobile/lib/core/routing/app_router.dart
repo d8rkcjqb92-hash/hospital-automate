@@ -54,6 +54,7 @@ import '../../features/ipd/ui/ipd_screen.dart';
 import '../../features/ipd/ui/ipd_ui.dart';
 import '../../features/operations/ops_ui.dart';
 import '../../features/navigation/app_shell.dart';
+import '../../features/navigation/modal_tracker.dart';
 import '../../features/nursing/ui/nursing_ui.dart';
 import '../../features/nursing/ui/ward_patient_screen.dart';
 import '../../features/nursing/ui/ward_patients_screen.dart';
@@ -243,6 +244,7 @@ GoRouter buildAppRouter({
           return _page(state, child);
         },
       );
+  final modals = ModalTracker();
   return GoRouter(
     initialLocation: initialLocation,
     refreshListenable: session,
@@ -251,8 +253,12 @@ GoRouter buildAppRouter({
     onException: (_, _, router) => router.go(AppRoutes.home),
     routes: [
       ShellRoute(
-        builder: (context, state, child) =>
-            AppShell(location: state.uri.path, child: child),
+        observers: [modals],
+        builder: (context, state, child) => AppShell(
+          location: state.uri.path,
+          modalOpen: modals.isOpen,
+          child: child,
+        ),
         routes: [
           GoRoute(
             path: AppRoutes.home,

@@ -34,6 +34,8 @@ import 'package:hms_mobile/features/dashboard/dashboard_repository.dart';
 import 'package:hms_mobile/features/dashboard/dashboard_stats.dart';
 import 'package:hms_mobile/features/doctor/data/doctor_repository.dart';
 import 'package:hms_mobile/features/billing/data/billing_repository.dart';
+import 'package:hms_mobile/features/chatbot/data/chat_memory.dart';
+import 'package:hms_mobile/features/chatbot/data/chat_repository.dart';
 import 'package:hms_mobile/features/laboratory/data/lab_repository.dart';
 import 'package:hms_mobile/features/nursing/data/nursing_repository.dart';
 import 'package:hms_mobile/features/pharmacy/data/pharmacy_repository.dart';
@@ -50,6 +52,7 @@ import 'fake_blood_bank_repository.dart';
 import 'fake_hospital_services_repository.dart';
 import 'fake_care_repositories.dart';
 import 'fake_reports_repository.dart';
+import 'fake_chat_repository.dart';
 import 'fake_consent_repository.dart';
 import 'fake_device_files.dart';
 import 'fake_inventory_repository.dart';
@@ -81,6 +84,7 @@ export 'fake_blood_bank_repository.dart';
 export 'fake_hospital_services_repository.dart';
 export 'fake_care_repositories.dart';
 export 'fake_reports_repository.dart';
+export 'fake_chat_repository.dart';
 export 'fake_consent_repository.dart';
 export 'fake_device_files.dart';
 export 'fake_inventory_repository.dart';
@@ -170,6 +174,8 @@ AppServices testServices({
   DeviceFiles? deviceFiles,
   ErCareRepository? erCare,
   IpdBedsRepository? ipdBeds,
+  ChatRepository? chat,
+  ChatMemory? chatMemory,
 }) {
   final store = tokenStore ?? InMemoryTokenStore();
   final controller = SessionController(tokenStore: store, initial: session);
@@ -229,6 +235,8 @@ AppServices testServices({
     deviceFilesOverride: deviceFiles ?? FakeDeviceFiles(),
     erCareOverride: erCare ?? FakeErCareRepository(),
     ipdBedsOverride: ipdBeds ?? FakeIpdBedsRepository(),
+    chatOverride: chat ?? FakeChatRepository(),
+    chatMemoryOverride: chatMemory ?? InMemoryChatMemory(),
     scribeRecorderFactory: scribeRecorder ?? FakeScribeRecorder.new,
   );
 }

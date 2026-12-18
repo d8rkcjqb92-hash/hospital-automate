@@ -1,3 +1,5 @@
+import { readEventStream } from './eventStream.js'
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 
 // Login tokens live in httpOnly cookies that the server sets for requests
@@ -312,8 +314,9 @@ function failAuthSession() {
   window.dispatchEvent(new Event('auth:logout'))
 }
 
-// Shared request helper with consistent error handling.
-async function request(url, options = {}) {
+// Sends a request with the session, hospital and CSRF token, renews an expired
+// session once, and throws unless the answer is OK. The body is left unread.
+async function fetchOk(url, options = {}) {
   const { headers: extraHeaders, _retried = false, _csrfRetried = false, timeout = DEFAULT_TIMEOUT_MS, ...rest } = options
   const headers = buildHeaders(extraHeaders || {}, rest.body)
   const unsafe = UNSAFE_METHODS.has(String(rest.method || 'GET').toUpperCase())
@@ -327,14 +330,14 @@ async function request(url, options = {}) {
   if (response.status === 403 && unsafe && !_csrfRetried) {
     const text = await response.clone().text()
     if (text.includes('CSRF')) {
-      return request(url, { ...options, _csrfRetried: true })
+      return fetchOk(url, { ...options, _csrfRetried: true })
     }
   }
 
   if (response.status === 401 && !_retried && shouldAttemptRefresh(url) && hasSession()) {
     try {
       await refreshAccessToken()
-      return request(url, { ...options, _retried: true })
+      return fetchOk(url, { ...options, _retried: true })
     } catch {
       failAuthSession()
       throw new Error('Session expired. Please sign in again.')
@@ -351,11 +354,54 @@ async function request(url, options = {}) {
     throw httpError(response.status, body, url)
   }
 
-  if (response.status === 204) {
-    return null
-  }
+  return response
+}
 
-  return response.json()
+// Shared request helper with consistent error handling.
+async function request(url, options = {}) {
+  const response = await fetchOk(url, options)
+  return response.status === 204 ? null : response.json()
+}
+
+// The server itself gives a whole chat reply 30 seconds.
+const CHAT_REPLY_TIMEOUT_MS = 40000
+// The server writes to an open reply at least every 10 seconds (heartbeat).
+const STREAM_SILENCE_MS = 30000
+
+/**
+ * A request answered with Server-Sent Events. Resolves when the stream ends;
+ * rejects like request() when it cannot start, and with isNetworkError when
+ * the connection goes silent or breaks part-way.
+ */
+async function streamRequest(url, options, onEvent, signal) {
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  if (signal?.aborted) abort()
+  signal?.addEventListener('abort', abort)
+  let silence
+  const heard = () => {
+    clearTimeout(silence)
+    silence = setTimeout(abort, STREAM_SILENCE_MS)
+  }
+  heard()
+  try {
+    const response = await fetchOk(url, {
+      ...options,
+      headers: { ...options.headers, Accept: 'text/event-stream' },
+      signal: controller.signal,
+    })
+    if (!response.headers.get('content-type')?.startsWith('text/event-stream')) throw apiMisrouted(url)
+    try {
+      await readEventStream(response.body, onEvent, heard)
+    } catch (cause) {
+      const error = new Error('The connection was lost while the reply was being written.', { cause })
+      error.isNetworkError = true
+      throw error
+    }
+  } finally {
+    clearTimeout(silence)
+    signal?.removeEventListener('abort', abort)
+  }
 }
 
 // Requests that wait on an email or SMS provider before the server answers.
@@ -375,11 +421,33 @@ function jsonBody(data) {
 }
 
 const api = {
-  // POST /api/chatbot/chat/ {message, hospital_id?, conversation_id?, language?}:
-  // the hospital assistant; answers {reply, conversation_id, intent, suggested_questions}.
+  // The hospital assistant (backend/chatbot). The server decides from the
+  // session who is asking and what they may see.
   chatbot: {
+    // -> {enabled, ai_available, streaming, disclaimer}
+    status: async (language) => request(`${API_BASE_URL}/chatbot/status/?language=${encodeURIComponent(language)}`),
+    // {message, language, hospital_id?, conversation_id?, client_request_id?}
+    // -> {reply, conversation_id, intent, suggested_questions}: the whole reply at once.
     chat: async (data) =>
-      request(`${API_BASE_URL}/chatbot/chat/`, { method: 'POST', ...jsonBody(data) }),
+      request(`${API_BASE_URL}/chatbot/chat/`, { method: 'POST', timeout: CHAT_REPLY_TIMEOUT_MS, ...jsonBody(data) }),
+    // The same question; calls onEvent(kind, data) as the reply is written.
+    stream: async (data, onEvent, signal) =>
+      streamRequest(`${API_BASE_URL}/chatbot/chat/stream/`, { method: 'POST', ...jsonBody(data) }, onEvent, signal),
+    stop: async (generationId) =>
+      request(`${API_BASE_URL}/chatbot/generations/${generationId}/stop/`, { method: 'POST', ...jsonBody({}) }),
+    // What became of a reply whose connection broke: {status, message}.
+    generation: async (generationId) => request(`${API_BASE_URL}/chatbot/generations/${generationId}/`),
+    conversations: async ({ search = '', page = 1 } = {}) => {
+      const params = new URLSearchParams({ page: String(page) })
+      if (search) params.set('search', search)
+      return request(`${API_BASE_URL}/chatbot/conversations/?${params.toString()}`)
+    },
+    conversation: async (id, { before } = {}) =>
+      request(`${API_BASE_URL}/chatbot/conversations/${id}/${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+    renameConversation: async (id, title) =>
+      request(`${API_BASE_URL}/chatbot/conversations/${id}/`, { method: 'PATCH', ...jsonBody({ title }) }),
+    deleteConversation: async (id) =>
+      request(`${API_BASE_URL}/chatbot/conversations/${id}/`, { method: 'DELETE' }),
   },
   auth: {
     // The tokens are httpOnly cookies; this only says whether a session exists.

@@ -164,7 +164,8 @@ export default function PatientLayout() {
           </ErrorBoundary>
         </div>
       </main>
-      <HospitalChatbot />
+      {/* Family members are view-only: the server refuses their questions. */}
+      {!proxy && <HospitalChatbot audience="patient" />}
     </div>
   )
 }

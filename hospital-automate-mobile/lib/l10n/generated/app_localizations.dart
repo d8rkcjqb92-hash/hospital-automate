@@ -16672,6 +16672,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This file type cannot be shown on the phone. Open it on the web.'**
   String get imgCannotShow;
+
+  /// No description provided for @chatOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open AI assistant'**
+  String get chatOpen;
+
+  /// No description provided for @chatClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close chat'**
+  String get chatClose;
+
+  /// No description provided for @chatSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Hospital Assistant'**
+  String get chatSubtitle;
+
+  /// No description provided for @chatWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello! Welcome to Hospital Automate.'**
+  String get chatWelcome;
+
+  /// No description provided for @chatHowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How can I help you today?'**
+  String get chatHowHelp;
+
+  /// No description provided for @chatQuickQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'QUICK QUESTIONS'**
+  String get chatQuickQuestions;
+
+  /// No description provided for @chatAskAppointments.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my upcoming appointments.'**
+  String get chatAskAppointments;
+
+  /// No description provided for @chatAskDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Find an available doctor.'**
+  String get chatAskDoctor;
+
+  /// No description provided for @chatAskBill.
+  ///
+  /// In en, this message translates to:
+  /// **'What is my current billing status?'**
+  String get chatAskBill;
+
+  /// No description provided for @chatAskBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'How can I book an appointment?'**
+  String get chatAskBooking;
+
+  /// No description provided for @chatAskDepartments.
+  ///
+  /// In en, this message translates to:
+  /// **'What departments are available?'**
+  String get chatAskDepartments;
+
+  /// No description provided for @chatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything about your hospital…'**
+  String get chatHint;
+
+  /// No description provided for @chatSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send message'**
+  String get chatSend;
+
+  /// No description provided for @chatNoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, I couldn\'t generate a response. Please try again.'**
+  String get chatNoReply;
+
+  /// No description provided for @chatHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat history'**
+  String get chatHistory;
+
+  /// No description provided for @chatNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get chatNew;
+
+  /// No description provided for @chatHuman.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to a person'**
+  String get chatHuman;
+
+  /// No description provided for @chatStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reply'**
+  String get chatStop;
+
+  /// No description provided for @chatBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the chat'**
+  String get chatBack;
+
+  /// No description provided for @chatStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'You stopped this reply.'**
+  String get chatStopped;
+
+  /// No description provided for @chatInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'This reply was cut off before it was finished.'**
+  String get chatInterrupted;
+
+  /// No description provided for @chatEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Show earlier messages'**
+  String get chatEarlier;
+
+  /// No description provided for @chatSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chats'**
+  String get chatSearch;
+
+  /// No description provided for @chatNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No chats match your search.'**
+  String get chatNoMatch;
+
+  /// No description provided for @chatNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Your chats will appear here.'**
+  String get chatNoHistory;
+
+  /// No description provided for @chatName.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat name'**
+  String get chatName;
+
+  /// No description provided for @chatSaveName.
+  ///
+  /// In en, this message translates to:
+  /// **'Save name'**
+  String get chatSaveName;
+
+  /// No description provided for @chatRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename chat'**
+  String get chatRename;
+
+  /// No description provided for @chatDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chat'**
+  String get chatDelete;
+
+  /// No description provided for @chatDeleteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this chat?'**
+  String get chatDeleteAsk;
+
+  /// No description provided for @chatDeleteYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get chatDeleteYes;
+
+  /// No description provided for @chatKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get chatKeep;
+
+  /// No description provided for @chatMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get chatMore;
+
+  /// No description provided for @chatAskToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Show today\'s appointments'**
+  String get chatAskToday;
+
+  /// No description provided for @chatFrontDesk.
+  ///
+  /// In en, this message translates to:
+  /// **'Please ask at the hospital\'s front desk.'**
+  String get chatFrontDesk;
+
+  /// No description provided for @chatCopyPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy phone number'**
+  String get chatCopyPhone;
+
+  /// No description provided for @chatCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get chatCopied;
+
+  /// No description provided for @chatStillAnswering.
+  ///
+  /// In en, this message translates to:
+  /// **'This question is still being answered. Please wait a moment.'**
+  String get chatStillAnswering;
+
+  /// No description provided for @chatOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The assistant is switched off. Please contact the front desk.'**
+  String get chatOff;
+
+  /// No description provided for @chatTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is typing'**
+  String get chatTyping;
 }
 
 class _AppLocalizationsDelegate

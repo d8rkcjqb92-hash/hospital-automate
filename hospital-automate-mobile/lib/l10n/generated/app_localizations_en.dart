@@ -9346,4 +9346,128 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get imgCannotShow =>
       'This file type cannot be shown on the phone. Open it on the web.';
+
+  @override
+  String get chatOpen => 'Open AI assistant';
+
+  @override
+  String get chatClose => 'Close chat';
+
+  @override
+  String get chatSubtitle => 'Your Hospital Assistant';
+
+  @override
+  String get chatWelcome => 'Hello! Welcome to Hospital Automate.';
+
+  @override
+  String get chatHowHelp => 'How can I help you today?';
+
+  @override
+  String get chatQuickQuestions => 'QUICK QUESTIONS';
+
+  @override
+  String get chatAskAppointments => 'Show my upcoming appointments.';
+
+  @override
+  String get chatAskDoctor => 'Find an available doctor.';
+
+  @override
+  String get chatAskBill => 'What is my current billing status?';
+
+  @override
+  String get chatAskBooking => 'How can I book an appointment?';
+
+  @override
+  String get chatAskDepartments => 'What departments are available?';
+
+  @override
+  String get chatHint => 'Ask anything about your hospital…';
+
+  @override
+  String get chatSend => 'Send message';
+
+  @override
+  String get chatNoReply =>
+      'Sorry, I couldn\'t generate a response. Please try again.';
+
+  @override
+  String get chatHistory => 'Chat history';
+
+  @override
+  String get chatNew => 'New chat';
+
+  @override
+  String get chatHuman => 'Talk to a person';
+
+  @override
+  String get chatStop => 'Stop reply';
+
+  @override
+  String get chatBack => 'Back to the chat';
+
+  @override
+  String get chatStopped => 'You stopped this reply.';
+
+  @override
+  String get chatInterrupted =>
+      'This reply was cut off before it was finished.';
+
+  @override
+  String get chatEarlier => 'Show earlier messages';
+
+  @override
+  String get chatSearch => 'Search chats';
+
+  @override
+  String get chatNoMatch => 'No chats match your search.';
+
+  @override
+  String get chatNoHistory => 'Your chats will appear here.';
+
+  @override
+  String get chatName => 'Chat name';
+
+  @override
+  String get chatSaveName => 'Save name';
+
+  @override
+  String get chatRename => 'Rename chat';
+
+  @override
+  String get chatDelete => 'Delete chat';
+
+  @override
+  String get chatDeleteAsk => 'Delete this chat?';
+
+  @override
+  String get chatDeleteYes => 'Delete';
+
+  @override
+  String get chatKeep => 'Keep';
+
+  @override
+  String get chatMore => 'Show more';
+
+  @override
+  String get chatAskToday => 'Show today\'s appointments';
+
+  @override
+  String get chatFrontDesk => 'Please ask at the hospital\'s front desk.';
+
+  @override
+  String get chatCopyPhone => 'Copy phone number';
+
+  @override
+  String get chatCopied => 'Copied';
+
+  @override
+  String get chatStillAnswering =>
+      'This question is still being answered. Please wait a moment.';
+
+  @override
+  String get chatOff =>
+      'The assistant is switched off. Please contact the front desk.';
+
+  @override
+  String get chatTyping => 'AI is typing';
 }
