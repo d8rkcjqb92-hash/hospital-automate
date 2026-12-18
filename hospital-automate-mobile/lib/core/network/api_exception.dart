@@ -35,6 +35,7 @@ class ApiException implements Exception {
     this.fieldErrors = const {},
     this.serverMessage,
     this.flags = const {},
+    this.details = const {},
   });
 
   factory ApiException.fromDio(DioException error) {
@@ -47,6 +48,7 @@ class ApiException implements Exception {
         fieldErrors: _fieldErrors(body),
         serverMessage: _serverMessage(body),
         flags: _flags(body),
+        details: _details(body),
       );
     }
     return ApiException(
@@ -73,6 +75,10 @@ class ApiException implements Exception {
 
   /// Names of `true` boolean fields in the body, e.g. `otp_unavailable`.
   final Set<String> flags;
+
+  /// The body's raw `details` object (for answers that carry more than field
+  /// reasons, such as a save conflict's `server_revision`).
+  final Map<String, Object?> details;
 
   bool hasFlag(String name) => flags.contains(name);
 
@@ -106,6 +112,11 @@ class ApiException implements Exception {
     if (error is String && error.isNotEmpty) return error;
     final message = body['message'];
     return message is String && message.isNotEmpty ? message : null;
+  }
+
+  static Map<String, Object?> _details(Object? body) {
+    if (body is! Map || body['details'] is! Map) return const {};
+    return Map<String, Object?>.from(body['details'] as Map);
   }
 
   static Set<String> _flags(Object? body) {

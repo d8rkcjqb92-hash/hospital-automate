@@ -1,3 +1,8 @@
+import 'package:hms_mobile/features/rxpad/data/pending_store.dart';
+import 'package:hms_mobile/features/rxpad/data/rxpad_repository.dart';
+
+import 'fake_rxpad_repository.dart';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -163,6 +168,8 @@ AppServices testServices({
   AdminRepository? admin,
   DirectoryRepository? directory,
   VisitDocumentsRepository? visitDocuments,
+  RxpadRepository? rxpad,
+  PendingInkStore? rxpadPending,
   RosterRepository? roster,
   ImagingRepository? imaging,
   InventoryRepository? inventory,
@@ -223,6 +230,8 @@ AppServices testServices({
     adminOverride: admin ?? FakeAdminRepository(),
     directoryOverride: directory ?? FakeDirectoryRepository(),
     visitDocumentsOverride: visitDocuments ?? FakeVisitDocumentsRepository(),
+    rxpadOverride: rxpad ?? FakeRxpadRepository(),
+    rxpadPendingOverride: rxpadPending ?? MemoryPendingInkStore(),
     rosterOverride: roster ?? FakeRosterRepository(),
     imagingOverride: imaging ?? FakeImagingRepository(),
     inventoryOverride: inventory ?? FakeInventoryRepository(),

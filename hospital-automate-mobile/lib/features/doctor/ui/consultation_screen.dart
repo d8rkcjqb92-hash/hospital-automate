@@ -31,6 +31,7 @@ import 'immunizations_section.dart';
 import 'order_sections.dart';
 import 'service_orders_section.dart';
 import 'visit_documents_section.dart';
+import '../../rxpad/ui/prescription_pad_section.dart';
 
 /// Of the roles Consultation admits, those laboratory/critical-results
 /// answers (LabResultViewSet.critical_results).
@@ -446,6 +447,9 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
                       : t.visitClosedReadOnly),
           ),
         ],
+        // The Digital Prescription Pad sits directly under the visit details.
+        sectionGap,
+        PrescriptionPadSection(context: sectionContext),
         if (visit.patientId != null) ...[
           sectionGap,
           AllergiesSection(patientId: visit.patientId!, canWrite: canWrite),

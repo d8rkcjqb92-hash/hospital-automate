@@ -45,6 +45,7 @@ const mapDoctorFromApi = (record) => ({
   name: record.name || "",
   specialization: record.specialization || "",
   registrationNumber: record.registration_number || "",
+  qualification: record.qualification || "",
   phone: record.phone || "",
   email: record.email || "",
   loginLinked: Boolean(record.user),
@@ -54,7 +55,7 @@ const mapDoctorFromApi = (record) => ({
   hospitalId: record.hospital,
 })
 
-const EMPTY_FORM = { name: "", specialization: "", registrationNumber: "", phone: "", email: "", experience: "", status: "Available", availability: "" }
+const EMPTY_FORM = { name: "", specialization: "", registrationNumber: "", qualification: "", phone: "", email: "", experience: "", status: "Available", availability: "" }
 
 function Doctors() {
   const { t } = useLanguage()
@@ -173,6 +174,7 @@ function Doctors() {
       name: formData.name,
       specialization: formData.specialization,
       registration_number: (formData.registrationNumber || "").trim(),
+      qualification: (formData.qualification || "").trim(),
       phone: formData.phone,
       email: formData.email,
       experience: formData.experience,
@@ -203,6 +205,7 @@ function Doctors() {
       name: doctor.name,
       specialization: doctor.specialization,
       registrationNumber: doctor.registrationNumber,
+      qualification: doctor.qualification,
       phone: doctor.phone,
       email: doctor.email,
       experience: doctor.experience,
@@ -221,6 +224,7 @@ function Doctors() {
       name: formData.name,
       specialization: formData.specialization,
       registration_number: (formData.registrationNumber || "").trim(),
+      qualification: (formData.qualification || "").trim(),
       phone: formData.phone,
       email: formData.email,
       experience: formData.experience,
@@ -383,6 +387,9 @@ function Doctors() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Speciality" required>
               <Input name="specialization" value={formData.specialization} onChange={handleChange} />
+            </Field>
+            <Field label="Qualification" hint="Degrees as printed on prescriptions, e.g. MBBS, MD">
+              <Input name="qualification" value={formData.qualification} onChange={handleChange} maxLength={150} />
             </Field>
             <Field label="Registration number" hint="Medical council registration; printed in the Schedule H1 register">
               <Input name="registrationNumber" value={formData.registrationNumber} onChange={handleChange} />

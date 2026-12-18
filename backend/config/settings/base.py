@@ -53,6 +53,8 @@ INSTALLED_APPS = [
     "hospital",
     "encounters",
     "clinical",
+    # Digital handwritten prescription pad (vector ink on the visit)
+    "rxpad",
     "ipd",
     "emergency",
     "billing",
@@ -248,6 +250,9 @@ REST_FRAMEWORK = {
         'audio_upload': '10/minute',
         'fhir': '60/minute',
         'hl7': '60/minute',
+        # Handwritten prescription pad: autosave every few seconds, PDFs on demand.
+        'rxpad': '240/minute',
+        'rxpad_pdf': '30/minute',
     },
 }
 

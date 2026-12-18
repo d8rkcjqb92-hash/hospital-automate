@@ -80,6 +80,7 @@ api_patterns = [
     path("hospital/", include("hospital.urls")),
     path("encounters/", include("encounters.urls")),
     path("clinical/", include("clinical.urls")),
+    path("rxpad/", include("rxpad.urls")),
     path("ipd/", include("ipd.urls")),
     path("emergency/", include("emergency.urls")),
     path("billing/", include("billing.urls")),

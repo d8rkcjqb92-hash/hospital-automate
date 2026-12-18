@@ -32,6 +32,9 @@ class Doctor(models.Model):
     # Medical council registration number: printed on prescriptions and the
     # Schedule H1 register (P1-10).
     registration_number = models.CharField(max_length=50, blank=True, default="")
+    # Degrees as the doctor writes them (e.g. "MBBS, MD"): printed on the
+    # handwritten prescription pad's header (rxpad).
+    qualification = models.CharField(max_length=150, blank=True, default="", db_default="")
     # Decision 1 / Q2 (2026-11-09): the hospital Admin records who checked the
     # registration and when. Changing the number clears the check.
     registration_council = models.CharField(max_length=100, blank=True, default="", db_default="")

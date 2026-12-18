@@ -19,6 +19,8 @@ import '../features/emergency/data/er_care_repository.dart';
 import '../features/inventory/data/inventory_repository.dart';
 import '../features/ipd/data/ipd_beds_repository.dart';
 import '../features/reports/data/reports_repository.dart';
+import '../features/rxpad/data/pending_store.dart';
+import '../features/rxpad/data/rxpad_repository.dart';
 import '../features/patient/data/consent_repository.dart';
 import 'platform/device_files.dart';
 import '../features/services/data/hospital_services_repository.dart';
@@ -65,6 +67,8 @@ class AppServices {
     this.adminOverride,
     this.directoryOverride,
     this.visitDocumentsOverride,
+    this.rxpadOverride,
+    this.rxpadPendingOverride,
     this.rosterOverride,
     this.imagingOverride,
     this.inventoryOverride,
@@ -160,6 +164,19 @@ class AppServices {
   /// Medical certificates and referrals (the consultation's documents).
   VisitDocumentsRepository get visitDocuments =>
       visitDocumentsOverride ?? ApiVisitDocumentsRepository(api);
+
+  /// Tests pass a fake here; the app uses the API (see [rxpad]).
+  final RxpadRepository? rxpadOverride;
+
+  /// The Digital Prescription Pad's server API.
+  RxpadRepository get rxpad => rxpadOverride ?? ApiRxpadRepository(api);
+
+  /// Tests pass an in-memory store; the app keeps unsaved ink in files.
+  final PendingInkStore? rxpadPendingOverride;
+
+  /// Where handwriting waits until the server confirms it.
+  PendingInkStore get rxpadPending => rxpadPendingOverride ?? _defaultPending;
+  static final PendingInkStore _defaultPending = FilePendingInkStore();
 
   /// Tests pass a fake here; the app uses the API (see [roster]).
   final RosterRepository? rosterOverride;

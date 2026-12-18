@@ -9440,4 +9440,152 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get chatTyping => 'एआई लिख रहा है';
+
+  @override
+  String get rxTitle => 'डिजिटल पर्चा पैड';
+
+  @override
+  String get rxOpen => 'पर्चा पैड खोलें';
+
+  @override
+  String get rxHint =>
+      'स्टाइलस से हाथ से लिखें। यह हाथ से लिखा रिकॉर्ड है, फ़ार्मेसी ऑर्डर नहीं।';
+
+  @override
+  String get rxPage => 'पृष्ठ';
+
+  @override
+  String get rxAddPage => 'पृष्ठ जोड़ें';
+
+  @override
+  String get rxDeletePage => 'पृष्ठ हटाएँ';
+
+  @override
+  String get rxDeletePageAsk => 'इस पृष्ठ और उसकी लिखावट को हटाएँ?';
+
+  @override
+  String get rxClear => 'पृष्ठ साफ़ करें';
+
+  @override
+  String get rxClearAsk => 'इस पृष्ठ पर लिखा सब कुछ साफ़ करें?';
+
+  @override
+  String get rxUndo => 'पूर्ववत';
+
+  @override
+  String get rxRedo => 'फिर से';
+
+  @override
+  String get rxPen => 'पेन';
+
+  @override
+  String get rxPencil => 'पेंसिल';
+
+  @override
+  String get rxHighlighter => 'हाइलाइटर';
+
+  @override
+  String get rxEraser => 'रबर';
+
+  @override
+  String get rxThickness => 'मोटाई';
+
+  @override
+  String get rxFinger => 'उँगली से लिखें';
+
+  @override
+  String get rxStylusOnly => 'केवल स्टाइलस';
+
+  @override
+  String get rxGuides => 'गाइड लेबल';
+
+  @override
+  String get rxSaved => 'सहेजा गया';
+
+  @override
+  String get rxSaving => 'सहेजा जा रहा है…';
+
+  @override
+  String get rxUnsaved => 'बिना सहेजे बदलाव';
+
+  @override
+  String get rxOffline => 'ऑफ़लाइन – बदलाव इस डिवाइस में रखे हैं';
+
+  @override
+  String get rxFailed => 'सहेजना विफल';
+
+  @override
+  String get rxConflict => 'दूसरे डिवाइस पर बदला गया';
+
+  @override
+  String get rxConflictAsk =>
+      'यह पृष्ठ दूसरे डिवाइस से सहेजा गया। यहाँ का लिखा रखें, या सहेजा हुआ संस्करण लें?';
+
+  @override
+  String get rxKeepMine => 'मेरा रखें';
+
+  @override
+  String get rxUseSaved => 'सहेजा हुआ लें';
+
+  @override
+  String get rxRecovered => 'ऐप बंद होने से पहले न सहेजी गई लिखावट वापस मिली।';
+
+  @override
+  String get rxFinalize => 'अंतिम करें';
+
+  @override
+  String get rxFinalizeAsk =>
+      'इस पर्चे को अंतिम करें? इसे फिर बदला नहीं जा सकेगा।';
+
+  @override
+  String get rxSign => 'हस्ताक्षर';
+
+  @override
+  String get rxSignAsk => 'उपचार करने वाले डॉक्टर के रूप में हस्ताक्षर करें?';
+
+  @override
+  String get rxAmend => 'संशोधित करें';
+
+  @override
+  String get rxVoid => 'रद्द करें';
+
+  @override
+  String get rxVoidReason => 'रद्द करने का कारण';
+
+  @override
+  String get rxPdf => 'PDF देखें';
+
+  @override
+  String get rxHistory => 'इतिहास';
+
+  @override
+  String get rxLoadFailed => 'पर्चा पैड लोड नहीं हो सका।';
+
+  @override
+  String get rxReadOnly => 'केवल पढ़ने के लिए';
+
+  @override
+  String get rxZoomIn => 'बड़ा करें';
+
+  @override
+  String get rxZoomOut => 'छोटा करें';
+
+  @override
+  String get rxStatusDraft => 'मसौदा';
+
+  @override
+  String get rxStatusFinalized => 'अंतिम';
+
+  @override
+  String get rxStatusSigned => 'हस्ताक्षरित';
+
+  @override
+  String get rxStatusVoided => 'रद्द';
+
+  @override
+  String get rxLocked =>
+      'यह पर्चा कहीं और अंतिम या बदल दिया गया है और यहाँ संपादित नहीं हो सकता।';
+
+  @override
+  String get rxReload => 'फिर लोड करें';
 }

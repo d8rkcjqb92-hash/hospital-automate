@@ -12,6 +12,7 @@ class DoctorSerializer(serializers.ModelSerializer):
             "name",
             "specialization",
             "registration_number",
+            "qualification",
             "email",
             "phone",
             "department",

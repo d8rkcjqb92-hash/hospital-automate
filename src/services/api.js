@@ -2847,6 +2847,31 @@ api.procurement = {
   },
 }
 
+// Digital handwritten prescription pad (backend/rxpad). Ink is vector stroke
+// JSON per page; PDFs are streamed through the API, never linked by URL.
+api.rxpad = {
+  forVisit: async (visitId) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/?visit=${encodeURIComponent(visitId)}`),
+  open: async (visitId) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/`, { method: 'POST', ...jsonBody({ visit: Number(visitId) }) }),
+  get: async (id) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/${id}/`),
+  getPage: async (id, pageId) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/${id}/pages/${pageId}/`),
+  // Compare-and-set: base_revision is the revision this save started from.
+  savePage: async (id, pageId, baseRevision, document) =>
+    request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/${id}/pages/${pageId}/`, { method: 'PUT', timeout: 60000, ...jsonBody({ base_revision: baseRevision, document }) }),
+  addPage: async (id) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/${id}/pages/`, { method: 'POST', ...jsonBody({}) }),
+  removePage: async (id, pageId) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/${id}/pages/${pageId}/`, { method: 'DELETE' }),
+  finalize: async (id) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/${id}/finalize/`, { method: 'POST', ...jsonBody({}) }),
+  sign: async (id) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/${id}/sign/`, { method: 'POST', ...jsonBody({}) }),
+  amend: async (id) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/${id}/amend/`, { method: 'POST', ...jsonBody({}) }),
+  void: async (id, reason) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/${id}/void/`, { method: 'POST', ...jsonBody({ reason }) }),
+  history: async (id) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/${id}/history/`),
+  // Returns a PDF Blob (authenticated and audited).
+  pdf: async (id, { inline = false } = {}) => {
+    const query = inline ? '?inline=1' : ''
+    const response = await fetchOk(`${API_BASE_URL}/rxpad/handwritten-prescriptions/${id}/pdf/${query}`, { timeout: 60000 })
+    return response.blob()
+  },
+}
+
 api.patients.documents = {
   // GET /api/documents/{id}/download/ — authenticated and audited; files are
   // not served from /media/. Returns a Blob.

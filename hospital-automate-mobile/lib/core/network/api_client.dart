@@ -191,6 +191,22 @@ class ApiClient {
     );
   }
 
+  /// PUT [body] (compare-and-set saves).
+  Future<T> put<T>(
+    String path, {
+    Object? body,
+    Duration? receiveTimeout,
+    required JsonDecoder<T> decode,
+  }) => _send(
+    () => dio.put<Object?>(
+      _relative(path),
+      data: body,
+      options: _options(anonymous: false)
+          .copyWith(receiveTimeout: receiveTimeout),
+    ),
+    decode,
+  );
+
   Future<T> patch<T>(
     String path, {
     Object? body,

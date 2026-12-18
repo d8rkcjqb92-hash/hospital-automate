@@ -9470,4 +9470,153 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatTyping => 'AI is typing';
+
+  @override
+  String get rxTitle => 'Digital Prescription Pad';
+
+  @override
+  String get rxOpen => 'Open prescription pad';
+
+  @override
+  String get rxHint =>
+      'Write by hand with a stylus. This is a handwritten record, not a pharmacy order.';
+
+  @override
+  String get rxPage => 'Page';
+
+  @override
+  String get rxAddPage => 'Add page';
+
+  @override
+  String get rxDeletePage => 'Delete page';
+
+  @override
+  String get rxDeletePageAsk => 'Delete this page and its handwriting?';
+
+  @override
+  String get rxClear => 'Clear page';
+
+  @override
+  String get rxClearAsk => 'Clear everything written on this page?';
+
+  @override
+  String get rxUndo => 'Undo';
+
+  @override
+  String get rxRedo => 'Redo';
+
+  @override
+  String get rxPen => 'Pen';
+
+  @override
+  String get rxPencil => 'Pencil';
+
+  @override
+  String get rxHighlighter => 'Highlighter';
+
+  @override
+  String get rxEraser => 'Eraser';
+
+  @override
+  String get rxThickness => 'Thickness';
+
+  @override
+  String get rxFinger => 'Write with finger';
+
+  @override
+  String get rxStylusOnly => 'Stylus only';
+
+  @override
+  String get rxGuides => 'Guide labels';
+
+  @override
+  String get rxSaved => 'Saved';
+
+  @override
+  String get rxSaving => 'Saving…';
+
+  @override
+  String get rxUnsaved => 'Unsaved changes';
+
+  @override
+  String get rxOffline => 'Offline – changes stored on this device';
+
+  @override
+  String get rxFailed => 'Save failed';
+
+  @override
+  String get rxConflict => 'Changed on another device';
+
+  @override
+  String get rxConflictAsk =>
+      'This page was saved from another device. Keep what you wrote here, or use the saved version?';
+
+  @override
+  String get rxKeepMine => 'Keep mine';
+
+  @override
+  String get rxUseSaved => 'Use saved';
+
+  @override
+  String get rxRecovered =>
+      'Recovered handwriting that was not saved before the app closed.';
+
+  @override
+  String get rxFinalize => 'Finalize';
+
+  @override
+  String get rxFinalizeAsk =>
+      'Finalize this prescription? It can no longer be edited.';
+
+  @override
+  String get rxSign => 'Sign';
+
+  @override
+  String get rxSignAsk => 'Sign this prescription as the treating doctor?';
+
+  @override
+  String get rxAmend => 'Amend';
+
+  @override
+  String get rxVoid => 'Void';
+
+  @override
+  String get rxVoidReason => 'Reason for voiding';
+
+  @override
+  String get rxPdf => 'View PDF';
+
+  @override
+  String get rxHistory => 'History';
+
+  @override
+  String get rxLoadFailed => 'The prescription pad could not be loaded.';
+
+  @override
+  String get rxReadOnly => 'Read only';
+
+  @override
+  String get rxZoomIn => 'Zoom in';
+
+  @override
+  String get rxZoomOut => 'Zoom out';
+
+  @override
+  String get rxStatusDraft => 'Draft';
+
+  @override
+  String get rxStatusFinalized => 'Finalized';
+
+  @override
+  String get rxStatusSigned => 'Signed';
+
+  @override
+  String get rxStatusVoided => 'Voided';
+
+  @override
+  String get rxLocked =>
+      'This prescription was finalized or changed elsewhere and can no longer be edited here.';
+
+  @override
+  String get rxReload => 'Reload';
 }

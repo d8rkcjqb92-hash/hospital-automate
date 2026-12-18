@@ -25,6 +25,7 @@ import {
   Textarea,
   usePrompt,
 } from "../components/ui"
+import PrescriptionPad from "../components/prescriptionPad/PrescriptionPad.jsx"
 import VisitDocuments from "../components/clinical/VisitDocuments.jsx"
 import PatientTimeline from "../components/clinical/PatientTimeline.jsx"
 import VisitImmunizations from "../components/clinical/VisitImmunizations.jsx"
@@ -1240,6 +1241,9 @@ function Consultation() {
                   </p>
                 )}
               </Card>
+
+              {/* Digital Prescription Pad: handwriting for this visit, below the visit information. */}
+              <PrescriptionPad key={selectedVisit.apiId} visit={selectedVisit} />
 
               {clinicalError && (
                 <Alert tone="warning" action={<Button size="sm" variant="secondary" onClick={refresh}>{t("Retry")}</Button>}>

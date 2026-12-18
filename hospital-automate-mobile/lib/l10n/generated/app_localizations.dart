@@ -16912,6 +16912,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI is typing'**
   String get chatTyping;
+
+  /// No description provided for @rxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Digital Prescription Pad'**
+  String get rxTitle;
+
+  /// No description provided for @rxOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open prescription pad'**
+  String get rxOpen;
+
+  /// No description provided for @rxHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write by hand with a stylus. This is a handwritten record, not a pharmacy order.'**
+  String get rxHint;
+
+  /// No description provided for @rxPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get rxPage;
+
+  /// No description provided for @rxAddPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add page'**
+  String get rxAddPage;
+
+  /// No description provided for @rxDeletePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete page'**
+  String get rxDeletePage;
+
+  /// No description provided for @rxDeletePageAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this page and its handwriting?'**
+  String get rxDeletePageAsk;
+
+  /// No description provided for @rxClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear page'**
+  String get rxClear;
+
+  /// No description provided for @rxClearAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear everything written on this page?'**
+  String get rxClearAsk;
+
+  /// No description provided for @rxUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get rxUndo;
+
+  /// No description provided for @rxRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get rxRedo;
+
+  /// No description provided for @rxPen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen'**
+  String get rxPen;
+
+  /// No description provided for @rxPencil.
+  ///
+  /// In en, this message translates to:
+  /// **'Pencil'**
+  String get rxPencil;
+
+  /// No description provided for @rxHighlighter.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlighter'**
+  String get rxHighlighter;
+
+  /// No description provided for @rxEraser.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser'**
+  String get rxEraser;
+
+  /// No description provided for @rxThickness.
+  ///
+  /// In en, this message translates to:
+  /// **'Thickness'**
+  String get rxThickness;
+
+  /// No description provided for @rxFinger.
+  ///
+  /// In en, this message translates to:
+  /// **'Write with finger'**
+  String get rxFinger;
+
+  /// No description provided for @rxStylusOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Stylus only'**
+  String get rxStylusOnly;
+
+  /// No description provided for @rxGuides.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide labels'**
+  String get rxGuides;
+
+  /// No description provided for @rxSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get rxSaved;
+
+  /// No description provided for @rxSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get rxSaving;
+
+  /// No description provided for @rxUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get rxUnsaved;
+
+  /// No description provided for @rxOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline – changes stored on this device'**
+  String get rxOffline;
+
+  /// No description provided for @rxFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Save failed'**
+  String get rxFailed;
+
+  /// No description provided for @rxConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed on another device'**
+  String get rxConflict;
+
+  /// No description provided for @rxConflictAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'This page was saved from another device. Keep what you wrote here, or use the saved version?'**
+  String get rxConflictAsk;
+
+  /// No description provided for @rxKeepMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep mine'**
+  String get rxKeepMine;
+
+  /// No description provided for @rxUseSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Use saved'**
+  String get rxUseSaved;
+
+  /// No description provided for @rxRecovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovered handwriting that was not saved before the app closed.'**
+  String get rxRecovered;
+
+  /// No description provided for @rxFinalize.
+  ///
+  /// In en, this message translates to:
+  /// **'Finalize'**
+  String get rxFinalize;
+
+  /// No description provided for @rxFinalizeAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Finalize this prescription? It can no longer be edited.'**
+  String get rxFinalizeAsk;
+
+  /// No description provided for @rxSign.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign'**
+  String get rxSign;
+
+  /// No description provided for @rxSignAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign this prescription as the treating doctor?'**
+  String get rxSignAsk;
+
+  /// No description provided for @rxAmend.
+  ///
+  /// In en, this message translates to:
+  /// **'Amend'**
+  String get rxAmend;
+
+  /// No description provided for @rxVoid.
+  ///
+  /// In en, this message translates to:
+  /// **'Void'**
+  String get rxVoid;
+
+  /// No description provided for @rxVoidReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for voiding'**
+  String get rxVoidReason;
+
+  /// No description provided for @rxPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'View PDF'**
+  String get rxPdf;
+
+  /// No description provided for @rxHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get rxHistory;
+
+  /// No description provided for @rxLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The prescription pad could not be loaded.'**
+  String get rxLoadFailed;
+
+  /// No description provided for @rxReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only'**
+  String get rxReadOnly;
+
+  /// No description provided for @rxZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get rxZoomIn;
+
+  /// No description provided for @rxZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get rxZoomOut;
+
+  /// No description provided for @rxStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get rxStatusDraft;
+
+  /// No description provided for @rxStatusFinalized.
+  ///
+  /// In en, this message translates to:
+  /// **'Finalized'**
+  String get rxStatusFinalized;
+
+  /// No description provided for @rxStatusSigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed'**
+  String get rxStatusSigned;
+
+  /// No description provided for @rxStatusVoided.
+  ///
+  /// In en, this message translates to:
+  /// **'Voided'**
+  String get rxStatusVoided;
+
+  /// No description provided for @rxLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This prescription was finalized or changed elsewhere and can no longer be edited here.'**
+  String get rxLocked;
+
+  /// No description provided for @rxReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get rxReload;
 }
 
 class _AppLocalizationsDelegate
