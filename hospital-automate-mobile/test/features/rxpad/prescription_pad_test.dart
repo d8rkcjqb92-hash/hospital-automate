@@ -270,19 +270,22 @@ Future<void> tapPad(WidgetTester tester, String key) async {
 }
 
 void leaveScreenTests() {
-  testWidgets('leaving the visit right after writing still saves to the server', (tester) async {
-    final rx = FakeRxpadRepository();
-    await open(tester, rx);
-    await tapPad(tester, 'open-pad');
-    await scribble(tester);
-    expect(rx.saves, isEmpty, reason: 'still inside the debounce');
+  testWidgets(
+    'leaving the visit right after writing still saves to the server',
+    (tester) async {
+      final rx = FakeRxpadRepository();
+      await open(tester, rx);
+      await tapPad(tester, 'open-pad');
+      await scribble(tester);
+      expect(rx.saves, isEmpty, reason: 'still inside the debounce');
 
-    // Navigate away: the section is disposed before the debounce fires.
-    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pumpAndSettle();
+      // Navigate away: the section is disposed before the debounce fires.
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
 
-    expect(rx.saves, hasLength(1));
-    expect(rx.saves.single['strokes'], hasLength(1));
-  });
+      expect(rx.saves, hasLength(1));
+      expect(rx.saves.single['strokes'], hasLength(1));
+    },
+  );
 }
