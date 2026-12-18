@@ -3,6 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.db import transaction
 from django.db.models import Q, Sum, F
+from django.utils import timezone
 
 from .models import (
     BloodInventory,
@@ -14,6 +15,7 @@ from .serializers import (
     BloodRequestSerializer,
     BloodTransactionSerializer,
 )
+from .compatibility import BLOOD_GROUPS, is_clearly_incompatible
 from users.viewsets import HospitalScopedViewSet
 from users.permissions import IsAdmin, IsHospitalManager, IsDoctor, IsNurse, IsBloodBankStaff
 
@@ -56,6 +58,12 @@ class BloodRequestViewSet(HospitalScopedViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        if not blood_request.indication.strip():
+            return Response(
+                {"detail": "A clinical indication is required before approval."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         inventory = BloodInventory.objects.filter(
             hospital=blood_request.hospital,
             blood_group=blood_request.blood_group,
@@ -81,6 +89,12 @@ class BloodRequestViewSet(HospitalScopedViewSet):
         if blood_request.status != "Approved":
             return Response(
                 {"detail": "Only approved blood requests can be issued."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if blood_request.crossmatch_result != "Compatible":
+            return Response(
+                {"detail": "A compatible cross-match must be recorded by blood bank staff before issue."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -122,6 +136,47 @@ class BloodRequestViewSet(HospitalScopedViewSet):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
+        return Response(BloodRequestSerializer(blood_request).data)
+
+    def get_permissions(self):
+        if getattr(self, "action", None) == "crossmatch":
+            return [IsBloodBankStaff()]
+        return super().get_permissions()
+
+    @action(detail=True, methods=["post"])
+    def crossmatch(self, request, pk=None):
+        """Blood bank staff record the recipient group and cross-match outcome."""
+        blood_request = self.get_object()
+
+        if blood_request.status not in ("Requested", "Approved"):
+            return Response(
+                {"detail": "Cross-match can only be recorded on an open request."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        recipient = str(request.data.get("recipient_blood_group", "")).strip().upper()
+        result = str(request.data.get("result", "")).strip()
+        notes = str(request.data.get("notes", "")).strip()
+        if recipient not in BLOOD_GROUPS:
+            return Response({"detail": "recipient_blood_group must be one of " + ", ".join(BLOOD_GROUPS) + "."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if result not in ("Compatible", "Incompatible"):
+            return Response({"detail": "result must be Compatible or Incompatible."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if result == "Compatible" and is_clearly_incompatible(
+            recipient, blood_request.blood_group, blood_request.component
+        ):
+            return Response(
+                {"detail": f"{blood_request.blood_group} {blood_request.component} is not ABO/Rh compatible with a {recipient} recipient."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        blood_request.recipient_blood_group = recipient
+        blood_request.crossmatch_result = result
+        blood_request.compatibility_notes = notes
+        blood_request.compatibility_verified_by = request.user
+        blood_request.compatibility_verified_at = timezone.now()
+        blood_request.save()
         return Response(BloodRequestSerializer(blood_request).data)
 
     @action(detail=True, methods=["post"])
@@ -170,10 +225,18 @@ class BloodTransactionViewSet(HospitalScopedViewSet):
         units = request.data.get("units")
         expiry_date = request.data.get("expiry_date")
         remarks = request.data.get("remarks", "")
+        screening_status = str(request.data.get("screening_status", "")).strip()
+        screening_notes = request.data.get("screening_notes", "")
 
         if not all([hospital_id, blood_group, component, units]):
             return Response(
                 {"detail": "hospital, blood_group, component, and units are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if screening_status != "Passed":
+            return Response(
+                {"detail": "Only units whose infection screening Passed can be added to stock; "
+                           "set screening_status to Passed once testing is complete."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -200,6 +263,8 @@ class BloodTransactionViewSet(HospitalScopedViewSet):
                     units=int(units),
                     performed_by=request.user,
                     remarks=remarks,
+                    screening_status=screening_status,
+                    screening_notes=screening_notes,
                 )
 
         except Exception as e:

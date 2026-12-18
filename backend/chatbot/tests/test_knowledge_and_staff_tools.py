@@ -171,9 +171,11 @@ class StaffWorklistTests(TestCase):
         self.assertIn("BP 120/80", reply)
         self.assertIn("pulse 72", reply)
 
-    def test_vitals_need_a_uhid(self):
+    def test_vitals_without_a_uhid_list_only_the_callers_own_patients(self):
+        # Was "vitals need a UHID" (defect D-04): a clinician with no patient named now sees
+        # the latest readings of the patients the portal lets them open, or a plain "none".
         reply = reply_of(self.doctor_user, self.hospital, "show vitals")
-        self.assertIn("UHID", reply)
+        self.assertIn("No vitals are recorded for your patients", reply)
 
     def test_a_receptionist_is_refused_the_vitals(self):
         visit = Visit.objects.create(hospital=self.hospital, patient=self.patient, doctor=self.doctor)

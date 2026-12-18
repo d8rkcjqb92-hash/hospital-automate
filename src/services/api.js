@@ -1787,6 +1787,12 @@ const api = {
         request(`${API_BASE_URL}/bloodbank/requests/${id}/issue/`, { method: 'POST' }),
       reject: async (id) =>
         request(`${API_BASE_URL}/bloodbank/requests/${id}/reject/`, { method: 'POST' }),
+      // Blood bank staff record the recipient group and cross-match; issue needs "Compatible".
+      crossmatch: async (id, payload) =>
+        request(`${API_BASE_URL}/bloodbank/requests/${id}/crossmatch/`, {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }),
     },
     transactions: {
       list: async (hospitalId) => {
@@ -2849,9 +2855,17 @@ api.procurement = {
   },
 }
 
+// A portal patient's own vitals, signed consultation summaries and blood-request status (read-only).
+api.patientRecords = {
+  vitals: async () => request(`${API_BASE_URL}/clinical/my/vitals/`),
+  consultations: async () => request(`${API_BASE_URL}/clinical/my/consultations/`),
+  bloodRequests: async () => request(`${API_BASE_URL}/bloodbank/my-requests/`),
+}
+
 // Digital handwritten prescription pad (backend/rxpad). Ink is vector stroke
 // JSON per page; PDFs are streamed through the API, never linked by URL.
 api.rxpad = {
+  forPatient: async (patientId) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/?patient=${encodeURIComponent(patientId)}`),
   forVisit: async (visitId) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/?visit=${encodeURIComponent(visitId)}`),
   open: async (visitId) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/`, { method: 'POST', ...jsonBody({ visit: Number(visitId) }) }),
   get: async (id) => request(`${API_BASE_URL}/rxpad/handwritten-prescriptions/${id}/`),

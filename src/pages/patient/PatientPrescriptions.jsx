@@ -21,6 +21,9 @@ function PatientPrescriptions() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [filter, setFilter] = useState("all")
+  // Handwritten (pad) prescriptions the hospital has finished. null = not loaded yet.
+  const [handwritten, setHandwritten] = useState(null)
+  const [handwrittenError, setHandwrittenError] = useState(false)
 
   const refreshTick = useRefreshTick()
   useEffect(() => {
@@ -38,8 +41,31 @@ function PatientPrescriptions() {
       }
     }
 
+    const fetchHandwritten = async () => {
+      try {
+        const data = await api.rxpad.forPatient(patient.id)
+        setHandwritten(data?.results || [])
+        setHandwrittenError(false)
+      } catch {
+        // Never show "none" for a list that could not be loaded.
+        setHandwrittenError(true)
+      }
+    }
+
     fetchPrescriptions()
+    fetchHandwritten()
   }, [patient?.id, refreshTick])
+
+  const openHandwrittenPdf = async (id) => {
+    try {
+      const blob = await api.rxpad.pdf(id, { inline: true })
+      const url = URL.createObjectURL(blob)
+      window.open(url, "_blank", "noopener")
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+    } catch (err) {
+      setError(err.message || t("The prescription could not be opened."))
+    }
+  }
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "—"
@@ -135,6 +161,42 @@ function PatientPrescriptions() {
           ))}
         </ul>
       )}
+
+      <section aria-labelledby="handwritten-rx-heading" className="space-y-3">
+        <h2 id="handwritten-rx-heading" className="text-lg font-semibold text-ink-900">{t("Handwritten prescriptions")}</h2>
+        {handwrittenError ? (
+          <Alert tone="warning">{t("Handwritten prescriptions could not be loaded.")}</Alert>
+        ) : handwritten === null ? (
+          <Card><SkeletonRows rows={2} /></Card>
+        ) : handwritten.length === 0 ? (
+          <Card><EmptyState icon={Pill} title={t("No handwritten prescriptions yet")} /></Card>
+        ) : (
+          <ul className="space-y-3">
+            {handwritten.map((rx) => (
+              <li key={rx.id}>
+                <Card className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <div>
+                    <p className="font-semibold text-ink-900">
+                      {rx.doctor ? `Dr. ${rx.doctor.replace(/^Dr\.?\s*/i, "")}` : t("Prescription")}
+                    </p>
+                    <p className="text-[13px] text-ink-500">{formatDate(rx.finalized_at || rx.created_at)}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <StatusBadge status={rx.status} />
+                    <button
+                      type="button"
+                      onClick={() => openHandwrittenPdf(rx.id)}
+                      className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700"
+                    >
+                      {t("View PDF")}
+                    </button>
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }

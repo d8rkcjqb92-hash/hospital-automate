@@ -34,6 +34,11 @@ class BloodRequest(models.Model):
         ("Cancelled", "Cancelled"),
     ]
 
+    CROSSMATCH_CHOICES = [
+        ("Compatible", "Compatible"),
+        ("Incompatible", "Incompatible"),
+    ]
+
     hospital = models.ForeignKey(
         "hospital.Hospital",
         on_delete=models.CASCADE,
@@ -62,6 +67,24 @@ class BloodRequest(models.Model):
         blank=True,
         related_name="approved_blood_requests"
     )
+    indication = models.TextField(
+        blank=True,
+        help_text="Clinical reason for the transfusion (required for new requests).",
+    )
+    recipient_blood_group = models.CharField(max_length=5, blank=True)
+    crossmatch_result = models.CharField(
+        max_length=20, choices=CROSSMATCH_CHOICES, blank=True,
+        help_text="Recorded by blood bank staff; issue is blocked unless Compatible.",
+    )
+    compatibility_notes = models.TextField(blank=True)
+    compatibility_verified_by = models.ForeignKey(
+        "auth.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="verified_blood_requests",
+    )
+    compatibility_verified_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -109,6 +132,9 @@ class BloodTransaction(models.Model):
         blank=True,
         related_name="blood_transactions"
     )
+    # Receive rows only: donor/transfusion-transmissible-infection screening outcome.
+    screening_status = models.CharField(max_length=20, blank=True)
+    screening_notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     remarks = models.TextField(blank=True)
 

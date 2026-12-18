@@ -158,8 +158,13 @@ def _staff_prescriptions(query: RecordQuery, _message: str, lang: str) -> str:
     ])
 
 
-def _staff_lab_tests(query: RecordQuery, _message: str, lang: str) -> str:
-    rows = data.read_lab_tests(query)
+# "requests I created", "completed", "finalized": the finished tests count too.
+_LAB_HISTORY = re.compile(
+    r"\b(?:created|ordered|requested|completed|finali[sz]ed|released|verified|all|history|done)\b", re.I)
+
+
+def _staff_lab_tests(query: RecordQuery, message: str, lang: str) -> str:
+    rows = data.read_lab_tests(query, include_closed=bool(_LAB_HISTORY.search(message)))
     if not rows:
         return _nothing(query, lang, "staff_no_lab_tests")
     return _listing(lang, "staff_lab_tests", [
@@ -240,14 +245,68 @@ def _readings(vital, lang: str) -> str:
     return ", ".join(parts) or text(lang, "not_recorded")
 
 
+def _ward_readings(vitals: dict, lang: str) -> str:
+    """Ward readings as the nurse entered them; a temperature always carries its unit."""
+    parts = []
+    if vitals.get("bp"):
+        parts.append(text(lang, "vital_bp", value=vitals["bp"]))
+    if vitals.get("pulse"):
+        parts.append(text(lang, "vital_pulse", value=vitals["pulse"]))
+    if vitals.get("temperature"):
+        unit = vitals.get("temperature_unit") or "C"
+        parts.append(text(lang, "vital_temp_unit", value=vitals["temperature"], unit=unit))
+    if vitals.get("spo2"):
+        parts.append(text(lang, "vital_spo2", value=vitals["spo2"]))
+    if vitals.get("respiratory_rate"):
+        parts.append(text(lang, "vital_rr", value=vitals["respiratory_rate"]))
+    return ", ".join(parts) or text(lang, "not_recorded")
+
+
+def _vitals_entries(query: RecordQuery, lang: str) -> list[tuple]:
+    """(moment, patient name, readings) from visit readings and ward readings, newest first."""
+    entries = [(v.recorded_at, v.visit.patient.name, _readings(v, lang)) for v in data.read_vitals(query)]
+    try:
+        entries += [(a.assessed_at, a.patient.name, _ward_readings(a.vitals, lang)) for a in data.read_ward_vitals(query)]
+    except PermissionDenied:
+        # A role that may read visit readings but not the nursing record (a doctor sees both).
+        pass
+    return sorted(entries, key=lambda entry: entry[0], reverse=True)[:data.MAX_ROWS]
+
+
 def _staff_vitals(query: RecordQuery, _message: str, lang: str) -> str:
+    entries = _vitals_entries(query, lang)
     if query.patient_id is None:
-        return text(lang, "ask_for_uhid")
-    rows = data.read_vitals(query)
-    if not rows:
+        # No patient named: the latest readings among the patients this caller may open.
+        if not entries:
+            return text(lang, "staff_no_vitals_scope")
+        return _listing(lang, "staff_vitals_recent", [
+            text(lang, "staff_vitals_recent_line", patient=patient, when=_when(moment), readings=readings)
+            for moment, patient, readings in entries
+        ])
+    if not entries:
         return _nothing(query, lang, "staff_no_vitals")
     return _listing(lang, "staff_vitals", [
-        text(lang, "staff_vitals_line", when=_when(v.recorded_at), readings=_readings(v, lang)) for v in rows
+        text(lang, "staff_vitals_line", when=_when(moment), readings=readings) for moment, _patient, readings in entries
+    ])
+
+
+def _staff_blood_requests(query: RecordQuery, _message: str, lang: str) -> str:
+    rows = data.read_blood_requests(query)
+    if not rows:
+        return text(lang, "no_blood_requests")
+    return _listing(lang, "blood_requests", [
+        text(lang, "blood_request_line", patient=r.patient.name, units=r.units, group=r.blood_group,
+             component=r.component, status=status_text(lang, r.status))
+        for r in rows
+    ])
+
+
+def _staff_blood_inventory(query: RecordQuery, _message: str, lang: str) -> str:
+    rows = data.read_blood_inventory(query)
+    if not rows:
+        return text(lang, "no_blood_stock")
+    return _listing(lang, "blood_inventory", [
+        text(lang, "blood_inventory_line", group=i.blood_group, component=i.component, units=i.units) for i in rows
     ])
 
 
@@ -328,6 +387,8 @@ _STAFF_HANDLERS: dict[str, Reply] = {
     Intent.QUEUE_STATUS: _staff_queue,
     Intent.MY_PATIENTS: _staff_my_patients,
     Intent.VITALS: _staff_vitals,
+    Intent.BLOOD_REQUESTS: _staff_blood_requests,
+    Intent.BLOOD_INVENTORY: _staff_blood_inventory,
 }
 _GENERAL_HANDLERS: dict[str, Reply] = {
     Intent.HOSPITAL_LOCATION: _hospital,

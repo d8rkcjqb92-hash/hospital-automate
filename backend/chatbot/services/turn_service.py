@@ -28,6 +28,7 @@ from chatbot.services.data_service import RecordQuery, get_hospital_info, search
 from chatbot.services.follow_ups import suggest
 from chatbot.services.intent_service import Intent, classify
 from chatbot.services.reply_texts import reply_language, text
+from chatbot.services.topic_memory import carry_topic
 
 logger = logging.getLogger(__name__)
 Status = ChatGeneration.Status
@@ -89,6 +90,7 @@ def start_turn(question: Question) -> Iterator[Event]:
     limits raise here, before any event, so they become ordinary HTTP errors.
     """
     intent = classify(question.message).intent
+    intent = carry_topic(question.actor, question.conversation_id, question.message, intent)
     begun = generations.begin(
         question.actor, question.message, intent, question.conversation_id, question.client_request_id
     )
