@@ -17,6 +17,7 @@ const patientRoutes = [
   { path: "/patient/appointments", label: "My Appointments", emoji: "📅" },
   { path: "/patient/queue", label: "My Queue / Token", emoji: "🎫" },
   { path: "/patient/documents", label: "My Medical Records", emoji: "🗂️" },
+  { path: "/patient/records", label: "My Health Records", emoji: "❤️" },
   { path: "/patient/prescriptions", label: "My Prescriptions", emoji: "💊" },
   { path: "/patient/lab-results", label: "My Lab Reports", emoji: "🧪" },
   { path: "/patient/bills", label: "My Bills", emoji: "🧾" },

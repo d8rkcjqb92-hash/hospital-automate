@@ -46,6 +46,11 @@ class BloodRequestSerializer(serializers.ModelSerializer):
             "status",
             "requested_by",
             "approved_by",
+            "indication",
+            "recipient_blood_group",
+            "crossmatch_result",
+            "compatibility_notes",
+            "compatibility_verified_at",
             "created_at",
             "updated_at",
             "hospital_name",
@@ -55,6 +60,10 @@ class BloodRequestSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
+            "recipient_blood_group",
+            "crossmatch_result",
+            "compatibility_notes",
+            "compatibility_verified_at",
             "created_at",
             "updated_at",
             "hospital_name",
@@ -62,6 +71,18 @@ class BloodRequestSerializer(serializers.ModelSerializer):
             "requested_by_name",
             "approved_by_name",
         ]
+
+    def validate_indication(self, value):
+        value = (value or "").strip()
+        # Legacy rows may be edited without it; every new request must carry one.
+        if not value and self.instance is None:
+            raise serializers.ValidationError("State the clinical indication for this transfusion.")
+        return value
+
+    def validate(self, attrs):
+        if self.instance is None and "indication" not in attrs:
+            raise serializers.ValidationError({"indication": "State the clinical indication for this transfusion."})
+        return attrs
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -133,6 +154,8 @@ class BloodTransactionSerializer(serializers.ModelSerializer):
             "performed_by",
             "created_at",
             "remarks",
+            "screening_status",
+            "screening_notes",
             "hospital_name",
             "request_patient_name",
             "inventory_display",

@@ -85,6 +85,35 @@ class PatientPortalTests(PadTestCase):
         self.assertEqual(patient.post(f"{BASE}{rx['id']}/void/", {"reason": "not mine to cancel"}, format="json").status_code, 403)
         self.assertEqual(patient.post(f"{BASE}{rx['id']}/amend/").status_code, 403)
 
+    def test_patient_lists_only_their_own_finished_documents(self):
+        # D-05: the portal needs the ids; detail and PDF were readable but the list was staff only.
+        draft = self.open_pad()
+        patient = self.client_for(self.portal_user)
+        self.assertEqual(patient.get(f"{BASE}?patient={self.patient.id}").json()["results"], [])
+        client, rx = self.write_and_finalize()
+        rows = patient.get(f"{BASE}?patient={self.patient.id}").json()["results"]
+        self.assertEqual([row["id"] for row in rows], [rx["id"]])
+        self.assertEqual(rx["id"], draft["id"])
+
+    def test_the_patient_list_never_holds_anothers_documents(self):
+        self.write_and_finalize()
+        client = self.client_for(self.doc_user)
+        other = client.post(BASE, {"visit": self.second_visit.id}, format="json").json()
+        self.save(client, other, other["pages"][0])
+        client.post(f"{BASE}{other['id']}/finalize/")
+        patient = self.client_for(self.portal_user)
+        ids = [row["id"] for row in patient.get(f"{BASE}?patient={self.patient.id}").json()["results"]]
+        self.assertNotIn(other["id"], ids)
+        # Asking for someone else's documents returns nothing, not an error that confirms they exist.
+        asked = patient.get(f"{BASE}?patient={self.second_patient.id}")
+        self.assertEqual(asked.status_code, 200)
+        self.assertEqual(asked.json()["results"], [])
+
+    def test_a_patient_list_needs_no_patient_parameter(self):
+        client, rx = self.write_and_finalize()
+        rows = self.client_for(self.portal_user).get(BASE).json()["results"]
+        self.assertEqual([row["id"] for row in rows], [rx["id"]])
+
     def test_another_patient_sees_nothing(self):
         client, rx = self.write_and_finalize()
         stranger = User.objects.create_user(username="pad_stranger", password="synthetic-Pass-123")

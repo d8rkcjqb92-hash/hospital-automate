@@ -106,7 +106,7 @@ class BloodBankAPITests(TestCase):
                 "component": "Packed Red Cells",
                 "units": 2,
                 "urgency": "Urgent",
-                "reason": "Surgery",
+                "indication": "Surgery, expected blood loss",
             },
             format="json",
         )

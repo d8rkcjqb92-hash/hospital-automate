@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { CalendarDays, ChevronRight, FileText, FlaskConical, History, Pill, ReceiptIndianRupee, Ticket } from "lucide-react"
+import { CalendarDays, ChevronRight, FileText, FlaskConical, HeartPulse, History, Pill, ReceiptIndianRupee, Ticket } from "lucide-react"
 import { useAuth } from "../../assets/context/AuthContext.jsx"
 import api from "../../services/api.js"
 import { Alert, Card, CardHeader, EmptyState, SkeletonRows, StatTile, StatusBadge, PageHeader } from "../../components/ui"
@@ -71,6 +71,7 @@ function PatientDashboard() {
     { to: "/patient/appointments", icon: CalendarDays, title: "Appointments", text: "Upcoming and past visits" },
     { to: "/patient/queue", icon: Ticket, title: "Queue / token", text: "Your place in today's queue" },
     { to: "/patient/prescriptions", icon: Pill, title: "Prescriptions", text: "Medicines your doctor prescribed" },
+    { to: "/patient/records", icon: HeartPulse, title: "Health records", text: "Vitals, consultations and blood requests" },
     { to: "/patient/lab-results", icon: FlaskConical, title: "Lab reports", text: "Results released by the lab" },
     { to: "/patient/bills", icon: ReceiptIndianRupee, title: "Bills", text: "Invoices and payments" },
     { to: "/patient/documents", icon: FileText, title: "Medical records", text: "Documents shared with you" },

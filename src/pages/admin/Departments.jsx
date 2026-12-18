@@ -224,6 +224,8 @@ function Departments() {
                 {error}
               </div>
             )}
+            {/* Disabled while saving, so nothing typed now is lost when the form closes. */}
+            <fieldset disabled={saving} className="m-0 min-w-0 space-y-4 border-0 p-0">
             <label className="block text-sm font-medium text-gray-700">
               {t("Department Name")}
               <input name="name" value={formData.name} onChange={handleChange} required className="hms-input mt-1 w-full" />
@@ -252,6 +254,7 @@ function Departments() {
                 <option value="Inactive">{t("Inactive")}</option>
               </select>
             </label>
+            </fieldset>
             <div className="flex justify-end gap-3 pt-2">
               <button type="button" onClick={() => { setShowModal(false); setError("") }} className="px-5 py-2.5 bg-gray-100 rounded-lg">{t("Cancel")}</button>
               <button type="submit" disabled={saving} className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg disabled:opacity-50">

@@ -1,6 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
+from .patient_views import MyBloodRequestsView
 from .views import (
     BloodInventoryViewSet,
     BloodRequestViewSet,
@@ -14,5 +15,6 @@ router.register(r"requests", BloodRequestViewSet, basename="blood-request")
 router.register(r"transactions", BloodTransactionViewSet, basename="blood-transaction")
 
 urlpatterns = [
+    path("my-requests/", MyBloodRequestsView.as_view(), name="my-blood-requests"),
     path("", include(router.urls)),
 ]

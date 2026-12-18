@@ -27,6 +27,8 @@ class Intent:
     QUEUE_STATUS = "QUEUE_STATUS"
     MY_PATIENTS = "MY_PATIENTS"
     VITALS = "VITALS"
+    BLOOD_REQUESTS = "BLOOD_REQUESTS"
+    BLOOD_INVENTORY = "BLOOD_INVENTORY"
     EMERGENCY = "EMERGENCY"  # fixed reply, checked before everything else (safety_service.py)
     SELF_HARM = "SELF_HARM"
     MEDICAL_ADVICE = "MEDICAL_ADVICE"  # guardrail fires for this
@@ -66,13 +68,19 @@ _RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"खुराक|लू[ंँ]|खाऊ[ंँ]|\bkhurak|\bdawa\w*\s+(?:loo?n?|lu|khau)\b", re.I), Intent.MEDICAL_ADVICE),
     (re.compile(r"मेर[ीाे]\s+(?:दवा|पर्च|प्रिस्क्रिप्शन|नुस्ख)|\bmer[iae]\s+(?:dawa|parch)", re.I), Intent.PRESCRIPTION_HISTORY),
     (re.compile(r"मेर[ीाे]\s+(?:लैब|जा[ंँ]च|ब्लड|खून|टेस्ट|रिपोर्ट)|\bmer[iae]\s+(?:lab|blood|test|report|jaa?nch)", re.I), Intent.LAB_RESULTS),
+    # Blood bank worklists. "blood pressure" and "blood test" are not about the blood bank.
+    (re.compile(r"\bblood\s+(?:bank\s+)?requests?\b|\brequests?\b.{0,20}\bblood\s+(?:bank|units?|components?)\b"
+                r"|\bblood\b.{0,30}\b(?:request|transfusion)s?\s+(?:status|pending)", re.I), Intent.BLOOD_REQUESTS),
+    (re.compile(r"\bblood\s+(?:groups?|units?|bank\s+(?:stock|inventory)|stock|inventory)\b"
+                r"|\bblood\b.{0,30}\b(?:inventory|in\s+stock)\b|\binventory\b.{0,20}\bblood\b"
+                r"|\bblood\s+bank\b.{0,20}\b(?:stock|inventory|available)", re.I), Intent.BLOOD_INVENTORY),
     # Staff worklists
     (re.compile(
         r"\b(?:low|out\s+of|running\s+out|short|reorder)\b.{0,20}\bstock|\bstock\b.{0,20}\b(?:low|medicine|short|level)"
         r"|\bmedicines?\b.{0,20}\b(?:stock|reorder|running\s+(?:low|out))|स्टॉक", re.I), Intent.MEDICINE_STOCK),
     # Staff worklists that need a nurse or doctor role (the portal decides who may open them)
     (re.compile(r"\b(?:care|nursing|pending|due|today'?s?)\s+tasks?\b|\btasks?\s+(?:for|due|pending|today)\b|नर्सिंग\s+(?:कार्य|टास्क)|टास्क\s+(?:दिखा|बाकी)", re.I), Intent.CARE_TASKS),
-    (re.compile(r"\bqueue\b|\bwaiting\s+(?:patients?|list|room)|\btoken\s+(?:list|status)|\bwho(?:'s|\s+is)\s+waiting|कतार|क्यू", re.I), Intent.QUEUE_STATUS),
+    (re.compile(r"\bqueue\b|\bwaiting\s+(?:patients?|list|room)|\btoken\s+(?:list|status)|\bwho(?:'s|\s+is)\s+waiting|\bpatients?\s+(?:are\s+|is\s+)?waiting\b|कतार|क्यू", re.I), Intent.QUEUE_STATUS),
     (re.compile(r"\b(?:my|assigned)\s+(?:assigned\s+)?patients\b|\bpatients\s+assigned|मेरे\s+मरीज", re.I), Intent.MY_PATIENTS),
     (re.compile(r"\bvitals?\b|\bvital\s+signs?\b|वाइटल", re.I), Intent.VITALS),
     (re.compile(r"\bprescriptions?\b.{0,25}\b(?:dispens|pending|waiting|queue)|\b(?:pending|undispensed|waiting)\b.{0,15}\bprescription"
@@ -85,7 +93,8 @@ _RULES: list[tuple[re.Pattern, str]] = [
     (re.compile(r"\b(?:view|see|check|find|get|download|open|access|show|list)\b.{0,25}\bprescriptions?\b"
                 r"|\bprescriptions?\s+(?:for|of)\s+(?:patient|uhid)", re.I), Intent.PRESCRIPTION_HISTORY),
     (re.compile(r"\b(my\s+lab\s+(?:report|result|test)|show\s+(?:my\s+)?lab|blood\s+test\s+result|pathology\s+report|lab\s+work\s+result)", re.I), Intent.LAB_RESULTS),
-    (re.compile(r"\blab(?:oratory)?\s+(?:report|result|test|work|order)s?\b|\b(?:pending|open|today'?s?)\s+(?:lab|test|sample)"
+    (re.compile(r"\b(?:lab(?:oratory)?|test)\s+(?:report|result|test|work|order|request)s?\b|\b(?:pending|open|today'?s?)\s+(?:lab|test|sample)"
+                r"|\breports?\b.{0,20}\b(?:require|need|await|pending)\w*\s+(?:for\s+)?verif|\bpending\s+verif"
                 r"|लैब.{0,15}(?:जा[ंँ]च|रिपोर्ट|टेस्ट)", re.I), Intent.LAB_RESULTS),
     # medical safety — fires after specific prescription/lab retrieval patterns above
     (re.compile(r"\b(diagnos|prescri|medic(?:in|at)|drug|dosag|symptom|treatment|cure|surg(?!eon)|prescription|diagnosis)", re.I), Intent.MEDICAL_ADVICE),

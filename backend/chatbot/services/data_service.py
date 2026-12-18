@@ -156,14 +156,14 @@ def read_prescriptions(query: RecordQuery) -> list:
     return query.read(PrescriptionViewSet, refine)
 
 
-def read_lab_tests(query: RecordQuery) -> list:
-    """A patient's released tests; for staff, the tests still open (or one patient's latest)."""
+def read_lab_tests(query: RecordQuery, include_closed: bool = False) -> list:
+    """A patient's released tests; for staff, the tests still open (or all of them when asked for)."""
     from laboratory.models import LabTest
     from laboratory.views import LabTestViewSet
 
     def refine(tests):
         rows = tests.select_related("patient").order_by("-test_date", "-id")
-        if query.actor.is_staff and query.patient_id is None:
+        if query.actor.is_staff and query.patient_id is None and not include_closed:
             return rows.exclude(status__in=LabTest.CLOSED_STATUSES)
         return rows
 
@@ -227,13 +227,49 @@ def read_assignments(query: RecordQuery) -> list:
 
 
 def read_vitals(query: RecordQuery) -> list:
-    """The latest readings of the one patient named; nothing is listed without a patient."""
+    """The latest readings of the patient named, or the latest across the caller's own scope."""
     from clinical.views import VitalSignViewSet
 
+    def refine(vitals):
+        return vitals.select_related("visit__patient").order_by("-recorded_at", "-id")
+
     if query.patient_id is None:
-        return []
-    return query.read(VitalSignViewSet, lambda vitals: vitals.order_by("-recorded_at", "-id"),
-                      patient_field="visit__patient_id")
+        return query.read(VitalSignViewSet, refine)
+    return query.read(VitalSignViewSet, refine, patient_field="visit__patient_id")
+
+
+def read_ward_vitals(query: RecordQuery) -> list:
+    """Ward readings the nursing record holds, newest first (the nurse's own scope, or one patient's)."""
+    from nurses.views import NursingAssessmentViewSet
+
+    return query.read(
+        NursingAssessmentViewSet,
+        lambda rows: rows.exclude(vitals={}).filter(entered_in_error_at__isnull=True)
+        .select_related("patient").order_by("-assessed_at", "-id"),
+    )
+
+
+OPEN_BLOOD_REQUEST_STATUSES = ("Requested", "Approved")
+
+
+def read_blood_requests(query: RecordQuery) -> list:
+    """Blood requests still open (requested or approved), oldest first."""
+    from bloodbank.views import BloodRequestViewSet
+
+    return query.read(
+        BloodRequestViewSet,
+        lambda rows: rows.filter(status__in=OPEN_BLOOD_REQUEST_STATUSES).select_related("patient")
+        .order_by("created_at", "id"),
+    )
+
+
+def read_blood_inventory(query: RecordQuery) -> list:
+    """Blood groups and components with units in stock."""
+    from bloodbank.views import BloodInventoryViewSet
+
+    return query.read(
+        BloodInventoryViewSet, lambda rows: rows.filter(units__gt=0).order_by("blood_group", "component"),
+    )
 
 
 # --- The hospital's own answers ---------------------------------------------------

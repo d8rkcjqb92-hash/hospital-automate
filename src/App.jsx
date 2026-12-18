@@ -64,10 +64,12 @@ const PatientDashboard = lazy(() => import("./pages/patient/PatientDashboard.jsx
 const PatientAppointments = lazy(() => import("./pages/patient/PatientAppointments.jsx"))
 const PatientQueue = lazy(() => import("./pages/patient/PatientQueue.jsx"))
 const PatientPrescriptions = lazy(() => import("./pages/patient/PatientPrescriptions.jsx"))
+const PatientHealthRecords = lazy(() => import("./pages/patient/PatientHealthRecords.jsx"))
 const PatientLabResults = lazy(() => import("./pages/patient/PatientLabResults.jsx"))
 const PatientBills = lazy(() => import("./pages/patient/PatientBills.jsx"))
 const PatientDocuments = lazy(() => import("./pages/patient/PatientDocuments.jsx"))
 const PatientConsent = lazy(() => import("./pages/patient/PatientConsent.jsx"))
+const NotFound = lazy(() => import("./pages/NotFound.jsx"))
 
 /*
  * A sign-in link opened from a page carries `backgroundLocation` (see
@@ -124,6 +126,7 @@ function App() {
                         <Route path="/patient/appointments" element={<PatientAppointments />} />
                         <Route path="/patient/queue" element={<PatientQueue />} />
                         <Route path="/patient/prescriptions" element={<PatientPrescriptions />} />
+                        <Route path="/patient/records" element={<PatientHealthRecords />} />
                         <Route path="/patient/lab-results" element={<PatientLabResults />} />
                         <Route path="/patient/bills" element={<PatientBills />} />
                         <Route path="/patient/documents" element={<PatientDocuments />} />
@@ -169,6 +172,9 @@ function App() {
                           <Route path="/settings" element={<Settings />} />
                         </Route>
                         </Route>
+
+                        {/* Any other address: say so, rather than drawing an empty page. */}
+                        <Route path="*" element={<NotFound />} />
                     </RoutesWithSignInDialog>
                     </Suspense>
                     </ErrorBoundary>

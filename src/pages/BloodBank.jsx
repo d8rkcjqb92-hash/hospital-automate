@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { Check, Droplet, Hospital, PackageCheck, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react"
 import { usePatient } from "../assets/context/PatientContext.jsx"
+import { useRole } from "../assets/context/RoleContext.jsx"
 import api from "../services/api"
 import { useLinkedPatient } from "../utils/linkedPatient.js"
 import { useToast } from "../components/Toast.jsx"
@@ -25,8 +26,9 @@ import { useLanguage } from "../assets/context/LanguageContext.jsx"
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
 const COMPONENTS = ["Whole Blood", "Packed Red Cells", "Platelets", "Fresh Frozen Plasma", "Cryoprecipitate"]
-const EMPTY_REQUEST = { patient: "", blood_group: "", component: "Whole Blood", units: 1 }
-const EMPTY_RECEIVE = { blood_group: "", component: "Whole Blood", units: 1, expiry_date: "", remarks: "" }
+const EMPTY_REQUEST = { patient: "", blood_group: "", component: "Whole Blood", units: 1, indication: "" }
+const EMPTY_CROSSMATCH = { recipient_blood_group: "", result: "Compatible", notes: "" }
+const EMPTY_RECEIVE = { blood_group: "", component: "Whole Blood", units: 1, expiry_date: "", remarks: "", screening_status: "", screening_notes: "" }
 const list = (data) => (Array.isArray(data) ? data : data?.results || [])
 
 const daysUntil = (date) => (date ? Math.ceil((new Date(date) - new Date()) / 86400000) : null)
@@ -36,6 +38,11 @@ function BloodBank() {
   const toast = useToast()
   const [confirm, confirmDialog] = useConfirm()
   const { selectedHospital } = usePatient()
+  const { activeRoleName } = useRole()
+  const canCrossmatch = activeRoleName === "Blood Bank Staff"
+  const [crossmatchFor, setCrossmatchFor] = useState(null)
+  const [crossmatchForm, setCrossmatchForm] = useState(EMPTY_CROSSMATCH)
+  const [crossmatchSaving, setCrossmatchSaving] = useState(false)
 
   const [inventory, setInventory] = useState([])
   const [requests, setRequests] = useState([])
@@ -95,6 +102,7 @@ function BloodBank() {
       blood_group: requestForm.blood_group,
       component: requestForm.component,
       units: Number(requestForm.units),
+      indication: requestForm.indication.trim(),
     }
     try {
       if (editingRequest) await api.bloodbank.requests.patch(editingRequest.id, payload)
@@ -116,6 +124,7 @@ function BloodBank() {
       blood_group: req.blood_group || "",
       component: req.component || "Whole Blood",
       units: req.units || 1,
+      indication: req.indication || "",
     })
     setShowRequestModal(true)
   }
@@ -131,6 +140,8 @@ function BloodBank() {
       units: Number(receiveForm.units),
       ...(receiveForm.expiry_date && { expiry_date: receiveForm.expiry_date }),
       ...(receiveForm.remarks && { remarks: receiveForm.remarks }),
+      screening_status: receiveForm.screening_status,
+      ...(receiveForm.screening_notes && { screening_notes: receiveForm.screening_notes }),
     }
     try {
       await api.bloodbank.transactions.receive(payload)
@@ -153,6 +164,23 @@ function BloodBank() {
       fetchData()
     } catch (err) {
       toast.error(err.message || "The request was not deleted")
+    }
+  }
+
+  const handleCrossmatchSubmit = async (e) => {
+    e.preventDefault()
+    if (!crossmatchFor) return
+    setCrossmatchSaving(true)
+    try {
+      await api.bloodbank.requests.crossmatch(crossmatchFor.id, crossmatchForm)
+      toast.success(t("Cross-match recorded"))
+      setCrossmatchFor(null)
+      setCrossmatchForm(EMPTY_CROSSMATCH)
+      fetchData()
+    } catch (err) {
+      toast.error(err.message || t("The cross-match was not saved"))
+    } finally {
+      setCrossmatchSaving(false)
     }
   }
 
@@ -260,6 +288,7 @@ function BloodBank() {
                     <th scope="col">{t("Group")}</th>
                     <th scope="col">{t("Component")}</th>
                     <th scope="col" className="num">{t("Units")}</th>
+                    <th scope="col">{t("Cross-match")}</th>
                     <th scope="col">{t("Status")}</th>
                     <th scope="col"><span className="sr-only">{t("Actions")}</span></th>
                   </tr>
@@ -274,9 +303,15 @@ function BloodBank() {
                       <td className="font-semibold text-ink-900">{req.blood_group}</td>
                       <td className="text-ink-600">{req.component}</td>
                       <td className="num">{req.units}</td>
+                      <td className="text-ink-600" title={req.indication || ""}>
+                        {req.crossmatch_result ? `${req.crossmatch_result} (${req.recipient_blood_group})` : t("Not done")}
+                      </td>
                       <td><StatusBadge status={req.status} /></td>
                       <td>
                         <div className="flex items-center justify-end gap-1">
+                          {canCrossmatch && ["Requested", "Approved"].includes(req.status) && (
+                            <Button size="sm" variant="secondary" onClick={() => { setCrossmatchFor(req); setCrossmatchForm(EMPTY_CROSSMATCH) }}>{t("Cross-match")}</Button>
+                          )}
                           {req.status === "Requested" && (
                             <>
                               <Button size="sm" variant="subtle" icon={Check} loading={busy === `approve-${req.id}`} onClick={() => runAction(req, "approve")}>{t("Approve")}</Button>
@@ -285,7 +320,7 @@ function BloodBank() {
                             </>
                           )}
                           {req.status === "Approved" && (
-                            <Button size="sm" icon={PackageCheck} loading={busy === `issue-${req.id}`} onClick={() => runAction(req, "issue")}>{t("Issue")}</Button>
+                            <Button size="sm" icon={PackageCheck} loading={busy === `issue-${req.id}`} disabled={req.crossmatch_result !== "Compatible"} title={req.crossmatch_result !== "Compatible" ? t("A compatible cross-match is required before issue") : undefined} onClick={() => runAction(req, "issue")}>{t("Issue")}</Button>
                           )}
                           {req.status === "Requested" && (
                             <Button size="icon-sm" variant="danger-ghost" icon={Trash2} onClick={() => handleDelete(req)} aria-label={t("Delete request")} title={t("Delete")} />
@@ -365,6 +400,9 @@ function BloodBank() {
               <Input type="number" min="1" inputMode="numeric" value={requestForm.units} onChange={(e) => setRequestForm({ ...requestForm, units: e.target.value })} />
             </Field>
           </div>
+          <Field label="Clinical indication" required>
+            <Input value={requestForm.indication} required maxLength={500} onChange={(e) => setRequestForm({ ...requestForm, indication: e.target.value })} placeholder={t("e.g. post-operative anaemia, Hb 6.1 g/dL")} />
+          </Field>
           <Field label="Component" required>
             <Select value={requestForm.component} onChange={(e) => setRequestForm({ ...requestForm, component: e.target.value })}>
               {COMPONENTS.map((c) => <option value={c} key={c}>{t(c)}</option>)}
@@ -402,11 +440,53 @@ function BloodBank() {
               {COMPONENTS.map((c) => <option value={c} key={c}>{t(c)}</option>)}
             </Select>
           </Field>
+          <Field label="Infection screening" required>
+            <Select value={receiveForm.screening_status} required onChange={(e) => setReceiveForm({ ...receiveForm, screening_status: e.target.value })}>
+              <option value="">{t("Select")}</option>
+              <option value="Passed">{t("Passed - all tests non-reactive")}</option>
+              <option value="Pending">{t("Pending - do not stock yet")}</option>
+              <option value="Failed">{t("Failed - do not stock")}</option>
+            </Select>
+          </Field>
+          <Field label="Screening notes">
+            <Input value={receiveForm.screening_notes} onChange={(e) => setReceiveForm({ ...receiveForm, screening_notes: e.target.value })} placeholder={t("HIV, HBV, HCV, syphilis, malaria results")} />
+          </Field>
           <Field label="Expiry date">
             <Input type="date" value={receiveForm.expiry_date} onChange={(e) => setReceiveForm({ ...receiveForm, expiry_date: e.target.value })} />
           </Field>
           <Field label="Remarks">
             <Input value={receiveForm.remarks} onChange={(e) => setReceiveForm({ ...receiveForm, remarks: e.target.value })} placeholder={t("Donor ID, bag number, source…")} />
+          </Field>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(crossmatchFor)}
+        onClose={() => setCrossmatchFor(null)}
+        title={t("Record cross-match")}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setCrossmatchFor(null)}>{t("Cancel")}</Button>
+            <Button type="submit" form="crossmatch-form" loading={crossmatchSaving}>{t("Save cross-match")}</Button>
+          </>
+        }
+      >
+        <form id="crossmatch-form" onSubmit={handleCrossmatchSubmit} className="space-y-4">
+          {crossmatchFor && <p className="text-sm text-ink-600">{crossmatchFor.units} x {crossmatchFor.blood_group} {crossmatchFor.component} for {crossmatchFor.patient_name}</p>}
+          <Field label="Recipient blood group (verified in the lab)" required>
+            <Select value={crossmatchForm.recipient_blood_group} required onChange={(e) => setCrossmatchForm({ ...crossmatchForm, recipient_blood_group: e.target.value })}>
+              <option value="">{t("Select")}</option>
+              {BLOOD_GROUPS.map((g) => <option value={g} key={g}>{t(g)}</option>)}
+            </Select>
+          </Field>
+          <Field label="Cross-match result" required>
+            <Select value={crossmatchForm.result} onChange={(e) => setCrossmatchForm({ ...crossmatchForm, result: e.target.value })}>
+              <option value="Compatible">{t("Compatible")}</option>
+              <option value="Incompatible">{t("Incompatible")}</option>
+            </Select>
+          </Field>
+          <Field label="Notes">
+            <Input value={crossmatchForm.notes} onChange={(e) => setCrossmatchForm({ ...crossmatchForm, notes: e.target.value })} />
           </Field>
         </form>
       </Modal>

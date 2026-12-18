@@ -21,7 +21,7 @@ from rest_framework.views import APIView
 from audit.services import record_audit
 from encounters.models import Visit
 from users.models import StaffRole
-from users.permissions import get_user_roles
+from users.permissions import get_linked_patient, get_user_roles
 
 from . import services
 from .access import acting_hospital, access_to, doctor_profile, may_void
@@ -74,10 +74,43 @@ class _RxView(APIView):
     throttle_scope = "rxpad"
 
 
+def _own_patient(user):
+    """The patient behind a portal login that holds no staff role at all, else None."""
+    if get_user_roles(user):
+        return None
+    return get_linked_patient(user)
+
+
+def _own_finished(request, patient):
+    """
+    A patient's own finished documents. Whatever ``?patient=`` or ``?visit=``
+    says, only their own are looked at, and each still passes ``access_to``:
+    asking for someone else's gives an empty list, never a refusal that would
+    confirm they exist.
+    """
+    rows = Rx.objects.filter(
+        patient=patient, status__in=(Rx.Status.FINALIZED, Rx.Status.SIGNED),
+    ).select_related("doctor", "visit", "patient")
+    asked = request.query_params.get("patient")
+    if asked and str(asked) != str(patient.id):
+        return []
+    visible = []
+    for rx in rows.order_by("-id")[:50]:
+        try:
+            access_to(request, rx)
+        except NotFound:
+            continue
+        visible.append(serialize_summary(rx))
+    return visible
+
+
 class PrescriptionListCreateView(_RxView):
     """GET ?visit=<id> or ?patient=<id>; POST {visit} opens the visit's pad."""
 
     def get(self, request):
+        patient = _own_patient(request.user)
+        if patient is not None:
+            return Response({"results": _own_finished(request, patient)})
         hospital_id = acting_hospital(request)
         visit_id, patient_id = request.query_params.get("visit"), request.query_params.get("patient")
         if not (visit_id or patient_id):
