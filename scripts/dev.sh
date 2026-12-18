@@ -29,6 +29,9 @@ BACKEND_DIR="$ROOT/backend"
 DEV_HOME="${HMS_DEV_HOME:-$HOME/.local/share/hospital-automate}"
 VENV="${HMS_VENV:-$DEV_HOME/venv}"
 HOST="127.0.0.1"
+# Address Django binds to. Loopback by default; the Codespaces dev container sets
+# 0.0.0.0 so the port-forwarding proxy can reach it. URLs below always use $HOST.
+BIND_HOST="${HMS_BIND_HOST:-$HOST}"
 BACKEND_PORT="${HMS_BACKEND_PORT:-8000}"
 BACKEND_URL="http://$HOST:$BACKEND_PORT"
 FRONTEND_PORT=5173 # fixed: vite.config.js uses strictPort (Google sign-in origin)
@@ -181,7 +184,7 @@ start_backend() {
   icloud_check
   apply_migrations
   info "Starting Django at $BACKEND_URL ..."
-  (cd "$BACKEND_DIR" && exec nohup "$VENV/bin/python" manage.py runserver "$HOST:$BACKEND_PORT") >"$LOG_DIR/backend.log" 2>&1 &
+  (cd "$BACKEND_DIR" && exec nohup "$VENV/bin/python" manage.py runserver "$BIND_HOST:$BACKEND_PORT") >"$LOG_DIR/backend.log" 2>&1 &
   pid=$!
   echo "$pid" >"$RUN_DIR/backend.pid"
   wait_for backend "$pid" "$BACKEND_URL/health/live/" "$BACKEND_TIMEOUT"
