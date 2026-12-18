@@ -59,8 +59,16 @@ abstract final class AppColors {
   static const canvasTop = Color(0xFF004A4B);
   static const canvasBottom = Color(0xFF004D4F);
 
-  /// Fine light dot grid over the canvas: rgb(160 235 238 / 0.16).
-  static const canvasDot = Color(0x29A0EBEE);
+  /// Light dot grid over the canvas, as the web draws it
+  /// (`.hms-backdrop__grid`): rgb(190 246 248 / 0.8).
+  static const canvasDot = Color(0xCCBEF6F8);
+
+  /// The three blurred colour washes behind the dots (`.hms-backdrop__wash--*`),
+  /// each at the web's 0.35 layer opacity: rgb(0 120 124 / 0.6),
+  /// rgb(0 110 116 / 0.55) and rgb(0 96 98 / 0.55).
+  static const canvasWashBrand = Color(0x3600787C);
+  static const canvasWashAccent = Color(0x31006E74);
+  static const canvasWashMint = Color(0x31006062);
 
   /// Text written straight on the canvas.
   static const onCanvas = Color(0xFFFFFFFF);
