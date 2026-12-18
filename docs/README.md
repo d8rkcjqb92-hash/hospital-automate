@@ -19,6 +19,7 @@ This directory contains the complete documentation for the Hospital Management S
 | [Testing](TESTING.md) | Testing system: backend, frontend, E2E, build, lint, CI/CD commands and current state |
 | [Security](SECURITY.md) | Security architecture: auth, authorization, data protection, audit logging, known limitations |
 | [Deployment](DEPLOYMENT.md) | Production deployment: Docker, Nginx, PostgreSQL, SSL, environment configuration |
+| [GitHub Codespaces setup](GITHUB_CODESPACES_SETUP_GUIDE.md) | Develop and test entirely in the browser: dev container, ports, tests, database backup, costs ([audit](GITHUB_CODESPACES_AUDIT.md), [cost](GITHUB_CODESPACES_COST_ESTIMATE.md), [secrets](GITHUB_CODESPACES_SECRETS.md), [report](GITHUB_CODESPACES_IMPLEMENTATION_REPORT.md)) |
 | [Disaster Recovery](DISASTER_RECOVERY.md) | Backup, restore, and disaster recovery procedures |
 | [Rollback Strategy](ROLLBACK_STRATEGY.md) | Deployment rollback procedures and criteria |
 

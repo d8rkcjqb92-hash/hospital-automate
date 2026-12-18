@@ -1,0 +1,73 @@
+{
+  "name": "Hospital Automate",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "shutdownAction": "stopCompose",
+  "remoteUser": "vscode",
+
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+
+  "forwardPorts": [5173, 8000],
+  "portsAttributes": {
+    "5173": { "label": "Web app (Vite)", "onAutoForward": "notify" },
+    "8000": { "label": "Django API, admin and /api/docs", "onAutoForward": "silent" }
+  },
+
+  "postCreateCommand": "bash scripts/codespaces/post-create.sh",
+
+  "secrets": {
+    "DJANGO_SECRET_KEY": { "description": "Optional. Django secret key; one is generated into .env when this is not set." },
+    "GOOGLE_CLIENT_ID": { "description": "Optional. Google sign-in works only for origins registered with this client; see docs/GITHUB_CODESPACES_SECRETS.md." },
+    "AI_SCRIBE_API_KEY": { "description": "Optional. LLM key for the AI scribe; without it development uses mock providers." },
+    "EMAIL_HOST_USER": { "description": "Optional. SMTP user; without it OTP e-mails print to the Django log." },
+    "EMAIL_HOST_PASSWORD": { "description": "Optional. SMTP app password for EMAIL_HOST_USER." },
+    "TWILIO_ACCOUNT_SID": { "description": "Optional. Only for real SMS OTP (PATIENT_OTP_DELIVERY=sms)." },
+    "TWILIO_AUTH_TOKEN": { "description": "Optional. Only for real SMS OTP (PATIENT_OTP_DELIVERY=sms)." }
+  },
+
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["docs/GITHUB_CODESPACES_SETUP_GUIDE.md"]
+    },
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "charliermarsh.ruff",
+        "dbaeumer.vscode-eslint",
+        "bradlc.vscode-tailwindcss",
+        "ms-playwright.playwright",
+        "Dart-Code.dart-code",
+        "Dart-Code.flutter",
+        "GitHub.vscode-pull-request-github"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/home/vscode/.local/share/hospital-automate/venv/bin/python",
+        "python.terminal.activateEnvironment": true,
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "editor.formatOnSave": false,
+        "files.watcherExclude": {
+          "**/node_modules/**": true,
+          "**/.local/share/hospital-automate/**": true,
+          "**/hospital-automate-mobile/build/**": true,
+          "**/hospital-automate-mobile/.dart_tool/**": true
+        },
+        "search.exclude": {
+          "**/node_modules": true,
+          "**/dist": true,
+          "**/hospital-automate-mobile/build": true
+        }
+      }
+    }
+  }
+}

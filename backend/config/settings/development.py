@@ -8,6 +8,12 @@ from .base import *  # noqa: F403,F401
 import os
 from django.core.exceptions import ImproperlyConfigured
 
+from .codespaces import (
+    codespaces_forwarded_hosts,
+    codespaces_forwarded_origins,
+    database_from_url,
+)
+
 
 # ============================================================
 # Security - Development
@@ -51,6 +57,13 @@ DATABASES = {
     }
 }
 
+# PostgreSQL only when asked for explicitly (the GitHub Codespaces setup sets this).
+# DATABASE_URL is deliberately not used: a .env copied from .env.example already
+# defines it for production-style runs and would silently move development off SQLite.
+_postgres_database = database_from_url(os.environ.get('DEV_DATABASE_URL'))
+if _postgres_database:
+    DATABASES = {'default': _postgres_database}
+
 
 # ============================================================
 # CORS - Development
@@ -76,6 +89,14 @@ CORS_ALLOWED_ORIGIN_REGEXES = [
 ]
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_ALL_ORIGINS = False
+
+# GitHub Codespaces forwards each dev port to https://<codespace>-<port>.app.github.dev.
+# The Vite proxy keeps the browser's Origin, so cookie-authenticated writes need that
+# exact origin trusted. Empty (inert) anywhere outside a Codespace.
+_codespaces_origins = codespaces_forwarded_origins(os.environ)
+CSRF_TRUSTED_ORIGINS = [*CSRF_TRUSTED_ORIGINS, *_codespaces_origins]
+CORS_ALLOWED_ORIGINS = [*CORS_ALLOWED_ORIGINS, *_codespaces_origins]
+ALLOWED_HOSTS = [*ALLOWED_HOSTS, *codespaces_forwarded_hosts(os.environ)]
 
 
 # ============================================================

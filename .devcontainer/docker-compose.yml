@@ -1,0 +1,72 @@
+# GitHub Codespaces / dev container stack: the workspace container plus
+# PostgreSQL and Redis on a private network. Nothing here publishes a port to
+# the outside: Django (8000) and Vite (5173) are forwarded by Codespaces
+# itself, the database and Redis are reachable only from the workspace.
+#
+# The credentials below belong to a throwaway development database that holds
+# synthetic data only. They protect nothing real; never reuse them elsewhere.
+name: hospital-automate-codespaces
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      # The repository is mounted one level up from the dev container folder.
+      - ../..:/workspaces:cached
+    command: sleep infinity
+    environment:
+      DJANGO_ENV: development
+      # Opt-in PostgreSQL for the development settings (SQLite stays the default elsewhere).
+      DEV_DATABASE_URL: postgres://hms_dev:hms_dev_codespaces@postgres:5432/hms_dev
+      # Backend suite on PostgreSQL, as CI does (config/settings/testing.py).
+      TEST_DATABASE_URL: postgres://hms_dev:hms_dev_codespaces@postgres:5432/hms_test
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      # Vite: bind IPv4 loopback (Codespaces forwards to it) and accept the forwarded host name.
+      VITE_DEV_HOST: 127.0.0.1
+      VITE_ALLOWED_HOSTS: .app.github.dev
+      # Print patient OTP codes to the server log instead of sending SMS.
+      PATIENT_OTP_DELIVERY: console
+      # psql, pg_dump and pg_restore pick these up.
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: hms_dev
+      PGPASSWORD: hms_dev_codespaces
+      PGDATABASE: hms_dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hms_dev
+      POSTGRES_USER: hms_dev
+      POSTGRES_PASSWORD: hms_dev_codespaces
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hms_dev -d hms_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Broker and cache only: nothing needs to survive a restart, so no disk writes.
+    command: redis-server --save "" --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:
