@@ -28,8 +28,9 @@ services:
       # Vite: bind IPv4 loopback (Codespaces forwards to it) and accept the forwarded host name.
       VITE_DEV_HOST: 127.0.0.1
       VITE_ALLOWED_HOSTS: .app.github.dev
-      # Print patient OTP codes to the server log instead of sending SMS.
-      PATIENT_OTP_DELIVERY: console
+      # PATIENT_OTP_DELIVERY is deliberately not set here: development settings
+      # already default it to "console", and a container-wide value is inherited by
+      # the tests that load production settings, which reject "console".
       # psql, pg_dump and pg_restore pick these up.
       PGHOST: postgres
       PGPORT: "5432"

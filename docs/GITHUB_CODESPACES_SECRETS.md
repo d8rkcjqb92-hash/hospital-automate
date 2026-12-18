@@ -30,7 +30,7 @@ sandbox or test credentials; never production keys.
 | `TEST_DATABASE_URL` | same server, database `hms_test` | Backend tests on PostgreSQL, as CI |
 | `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` | `redis://redis:6379/0` | Celery broker/results |
 | `VITE_DEV_HOST`, `VITE_ALLOWED_HOSTS` | `127.0.0.1`, `.app.github.dev` | Vite binding and accepted host names |
-| `PATIENT_OTP_DELIVERY` | `console` | Patient OTP printed to the log |
+| `PATIENT_OTP_DELIVERY` | not set (development settings default to `console`) | Patient OTP printed to the log. Deliberately not set container-wide: the production-settings tests inherit the container environment and reject `console` |
 | `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` | the database above | `psql`, `pg_dump`, `pg_restore` |
 
 The database password in `.devcontainer/docker-compose.yml` protects a throwaway database
