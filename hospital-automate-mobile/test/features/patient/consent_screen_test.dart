@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hms_mobile/core/security/session_controller.dart';
 import 'package:hms_mobile/features/patient/data/consent_repository.dart';

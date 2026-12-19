@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// App-wide scrolling. Material 3 on Android 12+ shows overscroll by
 /// stretching the scrolled content (a vertical scale transform), which

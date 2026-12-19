@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// HMS robot avatar icon used by both the FAB and the chat sheet.
 /// Drawn with CustomPainter to match the web SVG exactly.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Hides the app's content whenever it is not in the foreground, so the
 /// app-switcher snapshot (iOS) and the recents thumbnail never show patient

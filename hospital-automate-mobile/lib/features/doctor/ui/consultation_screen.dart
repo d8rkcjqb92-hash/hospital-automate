@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../ipd/ui/ipd_ui.dart' show IpdRoutes;
 import '../../ipd/ui/clinical_work_sections.dart';

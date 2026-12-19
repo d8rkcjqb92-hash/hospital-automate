@@ -4993,8 +4993,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get roleDescBloodBankStaff => 'रक्त भंडार, अनुरोध और जारी करना';
 
   @override
-  String get permDescAdmin =>
-      'सभी मॉड्यूल और प्रशासन तक पूरी पहुँच';
+  String get permDescAdmin => 'सभी मॉड्यूल और प्रशासन तक पूरी पहुँच';
 
   @override
   String get permDescDoctor =>
@@ -5005,8 +5004,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'मरीज़ों के वाइटल्स, कतार ट्राइएज और अपॉइंटमेंट देखना';
 
   @override
-  String get permDescCompounder =>
-      'दवा देना, स्टॉक और फ़ार्मेसी ऑर्डर संभालना';
+  String get permDescCompounder => 'दवा देना, स्टॉक और फ़ार्मेसी ऑर्डर संभालना';
 
   @override
   String get permDescReceptionist =>
@@ -5024,19 +5022,16 @@ class AppLocalizationsHi extends AppLocalizations {
       'Schedule and perform imaging studies and attach images';
 
   @override
-  String get permDescBloodBankStaff =>
-      'रक्त भंडार, अनुरोध और लेन-देन संभालना';
+  String get permDescBloodBankStaff => 'रक्त भंडार, अनुरोध और लेन-देन संभालना';
 
   @override
-  String get permDescBillingStaff =>
-      'बिल, भुगतान और बीमा दावे संभालना';
+  String get permDescBillingStaff => 'बिल, भुगतान और बीमा दावे संभालना';
 
   @override
   String get permDescInventoryStaff => 'खरीद और स्टॉक संभालना';
 
   @override
-  String get permDescHospitalManager =>
-      'अस्पताल स्तर का प्रशासन और निगरानी';
+  String get permDescHospitalManager => 'अस्पताल स्तर का प्रशासन और निगरानी';
 
   @override
   String get roleRadiologyStaff => 'रेडियोलॉजी स्टाफ़';

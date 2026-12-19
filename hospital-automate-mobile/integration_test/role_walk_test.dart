@@ -7,7 +7,7 @@
 // The backend must be a throwaway seed_demo server (config.settings.e2e):
 // staff sign in as demo.<role> with the password, the patient as
 // demo.patient@example.test. Skipped unless E2E_PASSWORD is given.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hms_mobile/core/app_scope.dart';

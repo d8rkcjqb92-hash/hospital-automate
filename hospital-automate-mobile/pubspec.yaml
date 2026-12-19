@@ -49,6 +49,9 @@ dependencies:
   pdf: ^3.13.1
   file_picker: ^13.4.1
 
+  cupertino_ui: ^1.1.6
+  material_ui: ^1.11.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
