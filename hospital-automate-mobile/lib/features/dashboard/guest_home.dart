@@ -214,27 +214,11 @@ class _DoctorPhoto extends StatelessWidget {
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: IgnorePointer(
-        child: ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (bounds) => const LinearGradient(
-            colors: [Color(0x00000000), Color(0xFF000000)],
-            stops: [0, 0.24],
-          ).createShader(bounds),
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (bounds) => const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x00000000), Color(0xFF000000)],
-              stops: [0, 0.06],
-            ).createShader(bounds),
-            child: Image.asset(
-              'assets/images/hero-doctor.webp',
-              height: height,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
-            ),
-          ),
+        child: Image.asset(
+          'assets/images/hero-doctor.webp',
+          height: height,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
         ),
       ),
     );
