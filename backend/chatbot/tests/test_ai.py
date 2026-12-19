@@ -168,7 +168,10 @@ class LocalModelTests(TestCase):
         with local_model(["For that ", "take 500 mg ", "of paracetamol."]):
             with self.assertLogs("chatbot.services.turn_service", "WARNING"):
                 events = stream_events(self.user, self.hospital, GENERAL)
-        self.assertNotIn("500", json.dumps(events))
+        # The stream carries random UUIDs, which can contain "500" by chance, so
+        # check the dose itself ("500 mg") anywhere, and bare "500" only in the text shown.
+        self.assertNotIn("500 mg", json.dumps(events))
+        self.assertNotIn("500", shown_text(events))
         self.assertIn("consult", shown_text(events))
         self.assertFalse(ChatMessage.objects.filter(content__contains="500 mg").exists())
 
