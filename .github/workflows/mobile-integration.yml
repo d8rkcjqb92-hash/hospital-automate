@@ -98,7 +98,20 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           working-directory: hospital-automate-mobile
-          script: flutter test integration_test/role_walk_test.dart -d emulator-5554 --dart-define=API_ORIGIN=http://10.0.2.2:${{ env.BACKEND_PORT }} --dart-define=E2E_PASSWORD=${{ env.E2E_PASSWORD }} --reporter expanded --file-reporter json:${{ runner.temp }}/role-walk.json
+          script: |
+            nohup sh -c 'adb logcat -v time > ${{ runner.temp }}/logcat.txt' >/dev/null 2>&1 &
+            flutter test integration_test/role_walk_test.dart -d emulator-5554 --dart-define=API_ORIGIN=http://10.0.2.2:${{ env.BACKEND_PORT }} --dart-define=E2E_PASSWORD=${{ env.E2E_PASSWORD }} --reporter expanded --file-reporter json:${{ runner.temp }}/role-walk.json
+
+      # DIAGNOSTIC (throwaway): why does the emulator die mid-walk?
+      - name: Emulator death evidence
+        if: always()
+        run: |
+          echo '--- memory'; free -m
+          echo '--- kernel OOM / killed process'; sudo dmesg 2>/dev/null | grep -iE 'out of memory|oom-kill|killed process|qemu' | tail -20 || true
+          echo '--- crash dumps'; ls -la /tmp/android-runner 2>/dev/null | head -20 || true
+          echo '--- logcat lines'; wc -l "$RUNNER_TEMP/logcat.txt" || true
+          echo '--- logcat fatal/lmkd/oom'; grep -iE 'FATAL|lowmemorykiller|lmkd|Out of memory|OutOfMemory|has died|ANR in|Process .* died|signal 11|SIGSEGV' "$RUNNER_TEMP/logcat.txt" | tail -40 || true
+          echo '--- logcat last 40'; tail -n 40 "$RUNNER_TEMP/logcat.txt" || true
 
       # The test skips itself without a password; a skipped walk must not pass.
       - name: Every role was walked, none skipped
